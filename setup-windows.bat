@@ -1,9 +1,9 @@
 @echo off
-REM TextBlaze Pro - Windows Setup Script
+REM TextForge - Windows Setup Script
 REM Automated environment setup for Windows developers
 
 echo ========================================
-echo TextBlaze Pro - Windows Setup
+echo TextForge - Windows Setup
 echo ========================================
 echo.
 

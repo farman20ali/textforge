@@ -167,8 +167,8 @@ packages/extension/dist/
 └── ...
 
 packages/extension/releases/
-├── textblaze-pro-chrome-v1.0.0.zip    ← Upload to Chrome Web Store
-└── textblaze-pro-firefox-v1.0.0.zip   ← Upload to Firefox Add-ons
+├── textforge-chrome-v1.0.0.zip    ← Upload to Chrome Web Store
+└── textforge-firefox-v1.0.0.zip   ← Upload to Firefox Add-ons
 ```
 
 ---
@@ -194,9 +194,9 @@ packages/extension/releases/
 ### Upload Extension
 
 1. Click **"New Item"** in dashboard
-2. Upload zip: `packages/extension/releases/textblaze-pro-chrome-v1.0.0.zip`
+2. Upload zip: `packages/extension/releases/textforge-chrome-v1.0.0.zip`
 3. Fill in store listing:
-   - **Name**: TextBlaze Pro
+   - **Name**: TextForge
    - **Summary**: Brief description (max 132 chars)
    - **Description**: Full description (see PUBLISHING.md)
    - **Category**: Productivity

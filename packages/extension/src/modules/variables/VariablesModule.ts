@@ -5,7 +5,7 @@ export interface StoredVariable {
   createdAt: number;
 }
 
-const VAR_STORAGE_KEY = 'textblaze_variables';
+const VAR_STORAGE_KEY = 'textforge_variables';
 
 function safeLocal(): chrome.storage.LocalStorageArea | null {
   try { if (typeof chrome !== 'undefined' && chrome?.storage?.local) return chrome.storage.local; } catch { return null; }

@@ -86,14 +86,14 @@ typings/
 
 # Nuxt.js build / generate output
 .nuxt
-dist
+/dist/
 
 # Gatsby files
 .cache/
-public
+/public/
 
 # Vue.js build output
-dist/
+# (root-level dist is already ignored above)
 
 # Storybook build outputs
 .out

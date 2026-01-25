@@ -13,7 +13,7 @@ const root = path.resolve(__dirname, '..');
 const distDir = path.join(root, 'dist');
 const releasesDir = path.join(root, 'releases');
 
-console.log('📦 Packaging TextBlaze Pro for Chrome Web Store...\n');
+console.log('📦 Packaging TextForge for Chrome Web Store...\n');
 
 if (!fs.existsSync(distDir)) {
   console.error('❌ dist/ not found. Run `npm run build` first.');
@@ -33,7 +33,7 @@ if (!fs.existsSync(releasesDir)) {
   fs.mkdirSync(releasesDir, { recursive: true });
 }
 
-const outFile = path.join(releasesDir, `textblaze-pro-chrome-v${version}.zip`);
+const outFile = path.join(releasesDir, `textforge-chrome-v${version}.zip`);
 
 const output = fs.createWriteStream(outFile);
 const archive = archiver('zip', { zlib: { level: 9 } });

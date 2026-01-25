@@ -14,7 +14,7 @@ export interface StoredSnippet extends CreateSnippetInput {
   lastUsed?: number;
 }
 
-const STORAGE_KEY = 'textblaze_snippets';
+const STORAGE_KEY = 'textforge_snippets';
 
 function safeChromeStorageLocal(): chrome.storage.LocalStorageArea | null {
   try { if (typeof chrome !== 'undefined' && chrome?.storage?.local) return chrome.storage.local; } catch { return null; }

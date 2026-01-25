@@ -194,11 +194,7 @@ class PopupManager {
                   });
                   let ok = await attemptInsert();
                   if (!ok) {
-                    // Try to inject content script dynamically then retry
-                    try {
-                      await chrome.scripting.executeScript({ target: { tabId: activeTab.id }, files: ['content.js'] });
-                      ok = await attemptInsert();
-                    } catch {/* ignore */}
+                    // No dynamic injection in production builds (keeps permissions minimal)
                   }
                   if (!ok) {
                     if (el && el.isConnected) { el.textContent = 'Err'; el.classList.add('btn-error'); }
@@ -321,7 +317,7 @@ class PopupManager {
   
   private showUpgrade() {
     chrome.tabs.create({
-      url: 'https://textblaze-pro.com/upgrade'
+      url: 'https://github.com/farman20ali/textforge'
     });
     window.close();
   }

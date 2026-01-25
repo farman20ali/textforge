@@ -1,8 +1,10 @@
 # TextForge - Professional Text Expansion & Automation Platform
 
+Publisher: alienhub
+
 ## Status (January 2026)
 
-This repo contains a **working browser extension MVP** with offline-first text expansion, dynamic placeholders, variables, keyboard shortcuts, and omnibox integration. Built with a modular architecture designed to compete with and exceed existing solutions like Text Blaze.
+This repo contains a **working browser extension MVP** with offline-first text expansion, dynamic placeholders, variables, keyboard shortcuts, and omnibox integration.
 
 **Current Phase:** Phase 1 (Platform Wiring) - 90% Complete  
 **Next Phase:** Phase 2 (Advanced Expansion & UI Overhaul)
@@ -128,8 +130,8 @@ npm run package:extension  # Create Chrome + Firefox zips
 ```
 
 Output files:
-- `packages/extension/releases/textblaze-pro-chrome-v1.0.0.zip`
-- `packages/extension/releases/textblaze-pro-firefox-v1.0.0.zip`
+- `packages/extension/releases/textforge-chrome-v1.0.0.zip`
+- `packages/extension/releases/textforge-firefox-v1.0.0.zip`
 
 See [PUBLISHING.md](PUBLISHING.md) for Chrome Web Store upload instructions.
 

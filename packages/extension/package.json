@@ -2,6 +2,7 @@
   "name": "@textforge/extension",
   "version": "1.0.0",
   "description": "TextForge browser extension - professional text expansion and automation",
+  "author": "alienhub",
   "private": true,
   "scripts": {
     "dev": "webpack --mode development --watch",

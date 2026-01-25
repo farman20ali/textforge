@@ -47,7 +47,7 @@ try {
 
 fs.mkdirSync(releasesDir, { recursive: true });
 
-const outFile = path.join(releasesDir, `textblaze-pro-${target}-v${version}.zip`);
+const outFile = path.join(releasesDir, `textforge-${target}-v${version}.zip`);
 
 const output = fs.createWriteStream(outFile);
 const archive = archiver('zip', { zlib: { level: 9 } });

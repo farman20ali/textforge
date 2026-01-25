@@ -142,7 +142,8 @@ export interface AnalyticsConfig {
 }
 
 export interface MonetizationConfig {
-  model: 'freemium' | 'subscription' | 'one-time' | 'enterprise';
+  // `none` is a supported state for local-only / OSS builds.
+  model: 'none' | 'freemium' | 'subscription' | 'one-time' | 'enterprise';
   tiers: PricingTier[];
   trial: {
     enabled: boolean;
@@ -152,7 +153,7 @@ export interface MonetizationConfig {
   payment: {
     providers: string[];
     currencies: string[];
-    billing: 'monthly' | 'yearly' | 'usage';
+    billing: 'none' | 'monthly' | 'yearly' | 'usage';
   };
   features: {
     free: FeatureLimit[];
@@ -226,10 +227,10 @@ export interface APIConfig {
 // Default configuration for development
 export const defaultConfig: AppConfig = {
   app: {
-    name: "TextBlaze Pro",
+    name: "TextForge",
     version: "1.0.0",
-    environment: "development",
-    debug: true,
+    environment: "production",
+    debug: false,
     locale: "en-US",
     timezone: "UTC"
   },
@@ -280,7 +281,7 @@ export const defaultConfig: AppConfig = {
       customizable: true
     },
     cloudSync: {
-      enabled: true,
+      enabled: false,
       provider: "firebase",
       realtime: true,
       conflictResolution: "timestamp",
@@ -292,7 +293,7 @@ export const defaultConfig: AppConfig = {
       }
     },
     analytics: {
-      enabled: true,
+      enabled: false,
       provider: "mixpanel",
       events: ["snippet_used", "snippet_created", "snippet_edited", "snippet_deleted"],
       privacy: {
@@ -308,7 +309,7 @@ export const defaultConfig: AppConfig = {
       }
     },
     monetization: {
-      model: "freemium",
+      model: "none",
       tiers: [
         {
           id: "free",
@@ -320,39 +321,17 @@ export const defaultConfig: AppConfig = {
           limits: { snippets: 10, characters: 1000 },
           popular: false,
           enterprise: false
-        },
-        {
-          id: "pro",
-          name: "Pro",
-          price: 4.99,
-          currency: "USD", 
-          billing: "monthly",
-          features: ["unlimited_snippets", "cloud_sync", "dynamic_fields", "analytics"],
-          limits: { snippets: -1, characters: -1 },
-          popular: true,
-          enterprise: false
-        },
-        {
-          id: "enterprise",
-          name: "Enterprise",
-          price: 29.99,
-          currency: "USD",
-          billing: "monthly", 
-          features: ["team_management", "api_access", "priority_support", "custom_integrations"],
-          limits: { users: 100, api_calls: 10000 },
-          popular: false,
-          enterprise: true
         }
       ],
       trial: {
-        enabled: true,
+        enabled: false,
         duration: 7,
-        features: ["unlimited_snippets", "cloud_sync", "dynamic_fields"]
+        features: []
       },
       payment: {
-        providers: ["stripe", "paypal"],
-        currencies: ["USD", "EUR", "GBP"],
-        billing: "monthly"
+        providers: [],
+        currencies: ["USD"],
+        billing: "none"
       },
       features: {
         free: [
@@ -373,9 +352,9 @@ export const defaultConfig: AppConfig = {
         triggers: ["snippet_limit_reached", "character_limit_reached", "cloud_sync_attempt"],
         frequency: 3, // days between upsells
         messages: {
-          "snippet_limit_reached": "Upgrade to Pro for unlimited snippets!",
-          "character_limit_reached": "Need longer snippets? Go Pro!",
-          "cloud_sync_attempt": "Sync across devices with Pro!"
+          "snippet_limit_reached": "Snippet limit reached.",
+          "character_limit_reached": "Character limit reached.",
+          "cloud_sync_attempt": "Cloud sync is not enabled."
         }
       }
     },
@@ -446,7 +425,7 @@ export const defaultConfig: AppConfig = {
   apis: {
     backend: {
       name: "backend",
-      url: "https://api.textblaze-pro.com",
+      url: "",
       timeout: 5000,
       retries: 3,
       rateLimit: { requests: 1000, window: 3600000 },
@@ -454,23 +433,23 @@ export const defaultConfig: AppConfig = {
     },
     authentication: {
       name: "auth",
-      url: "https://auth.textblaze-pro.com",
+      url: "",
       timeout: 10000,
       retries: 2,
       rateLimit: { requests: 100, window: 3600000 },
       cache: { enabled: false, duration: 0 }
     },
     payment: {
-      name: "stripe",
-      url: "https://api.stripe.com/v1",
+      name: "payment",
+      url: "",
       timeout: 10000,
       retries: 3,
       rateLimit: { requests: 100, window: 3600000 },
       cache: { enabled: false, duration: 0 }
     },
     analytics: {
-      name: "mixpanel",
-      url: "https://api.mixpanel.com",
+      name: "analytics",
+      url: "",
       timeout: 5000,
       retries: 2,
       rateLimit: { requests: 1000, window: 3600000 },

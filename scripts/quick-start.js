@@ -9,7 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
 
-console.log('🚀 TextBlaze Pro - Quick Start Setup');
+console.log('🚀 TextForge - Quick Start Setup');
 console.log('=====================================\n');
 
 // Check Node.js version
@@ -78,7 +78,7 @@ if (!fs.existsSync(configPath)) {
   
   const localConfig = {
     app: {
-      name: "TextBlaze Pro Dev",
+      name: "TextForge Dev",
       version: "1.0.0-dev",
       environment: "development",
       debug: true,

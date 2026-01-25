@@ -565,7 +565,7 @@ class SnippetManager {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `textblaze-snippets-${new Date().toISOString().split('T')[0]}.json`;
+        a.download = `textforge-snippets-${new Date().toISOString().split('T')[0]}.json`;
         a.click();
         URL.revokeObjectURL(url);
         
@@ -585,7 +585,7 @@ class SnippetManager {
         const blob = new Blob([JSON.stringify(res.data, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url; a.download = 'textblaze-variables.json'; a.click(); URL.revokeObjectURL(url);
+        a.href = url; a.download = 'textforge-variables.json'; a.click(); URL.revokeObjectURL(url);
         this.showToast('Variables exported', 'success');
       }
     } catch { this.showToast('Failed to export variables', 'error'); }

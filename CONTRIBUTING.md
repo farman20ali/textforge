@@ -1,6 +1,6 @@
-# Contributing to TextBlaze Pro
+# Contributing to TextForge
 
-Thank you for your interest in contributing to TextBlaze Pro! This guide will help you understand how to contribute effectively to our modular architecture.
+Thank you for your interest in contributing to TextForge! This guide will help you understand how to contribute effectively to our modular architecture.
 
 ## 🏗️ Architecture Overview
 
@@ -325,7 +325,7 @@ We use **semantic versioning**:
 Each package maintains its own version:
 ```json
 {
-  "name": "@textblaze/extension",
+  "name": "@textforge/extension",
   "version": "1.2.3"
 }
 ```

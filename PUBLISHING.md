@@ -1,6 +1,6 @@
-# 📦 Publishing Guide - TextBlaze Pro Extension
+# 📦 Publishing Guide - TextForge Extension
 
-Complete guide for publishing TextBlaze Pro to Chrome Web Store and Firefox Add-ons.
+Complete guide for publishing TextForge to Chrome Web Store and Firefox Add-ons.
 
 ---
 
@@ -19,8 +19,8 @@ npm run build && npm run package
 ```
 
 This creates:
-- `packages/extension/releases/textblaze-pro-chrome-v1.0.0.zip` (Chrome Web Store)
-- `packages/extension/releases/textblaze-pro-firefox-v1.0.0.zip` (Firefox Add-ons)
+- `packages/extension/releases/textforge-chrome-v1.0.0.zip` (Chrome Web Store)
+- `packages/extension/releases/textforge-firefox-v1.0.0.zip` (Firefox Add-ons)
 
 ### 2. Validate Before Upload
 ```bash
@@ -41,9 +41,9 @@ node scripts/validate-extension.js
 
 #### 2. Create New Item
 1. Click **"New Item"** in the dashboard
-2. Upload the zip file: `packages/extension/releases/textblaze-pro-chrome-v1.0.0.zip`
+2. Upload the zip file: `packages/extension/releases/textforge-chrome-v1.0.0.zip`
 3. Fill in required fields:
-   - **Name**: TextBlaze Pro - Text Expansion & Automation
+   - **Name**: TextForge - Text Expansion & Automation
    - **Summary**: Professional text expansion tool with dynamic fields and powerful automation
    - **Description**: (See below for template)
    - **Category**: Productivity
@@ -75,7 +75,7 @@ You'll need to create these images:
 - Mention chrome.storage.local usage
 - Example template:
   ```
-  TextBlaze Pro Privacy Policy
+   TextForge Privacy Policy
 
   Data Collection:
   - All snippets and settings are stored locally on your device
@@ -88,13 +88,13 @@ You'll need to create these images:
   - activeTab: Insert snippets into web pages
   - clipboardWrite: Copy snippets to clipboard
 
-  Contact: your-email@example.com
+   Contact: farman20ali@gmail.com
   Last Updated: January 2026
   ```
 
 **Single Purpose Description**:
 ```
-TextBlaze Pro provides text expansion and snippet management to increase productivity by allowing users to create, manage, and quickly insert frequently-used text snippets.
+TextForge provides text expansion and snippet management to increase productivity by allowing users to create, manage, and quickly insert frequently-used text snippets.
 ```
 
 #### 5. Submit for Review
@@ -145,18 +145,18 @@ TextBlaze Pro provides text expansion and snippet management to increase product
 #### 2. Submit New Add-on
 1. Click **"Submit a New Add-on"**
 2. Choose **"On this site"**
-3. Upload: `packages/extension/releases/textblaze-pro-firefox-v1.0.0.zip`
+3. Upload: `packages/extension/releases/textforge-firefox-v1.0.0.zip`
 4. Choose distribution channel:
    - **Listed**: Publicly visible in Firefox Add-ons store
    - **Unlisted**: Only available via direct link
 
 #### 3. Add-on Details
-- **Name**: TextBlaze Pro
+- **Name**: TextForge
 - **Summary**: Professional text expansion and snippet automation
 - **Description**: Full description (see template below)
 - **Categories**: Productivity, Developer Tools
 - **Tags**: text-expansion, snippets, productivity, automation
-- **Support Email**: your-email@example.com
+- **Support Email**: support@alienhub.example (replace with your real support email)
 - **Support Website**: Your website/GitHub URL
 - **Privacy Policy**: Same as Chrome (required)
 
@@ -165,7 +165,7 @@ TextBlaze Pro provides text expansion and snippet management to increase product
 - **Source code**: Optional but recommended (GitHub link)
 - **Notes for Reviewer**: 
   ```
-  TextBlaze Pro is a text expansion extension that stores all data locally.
+   TextForge is a text expansion extension that stores all data locally.
   No external API calls or data transmission.
   Uses chrome.storage.local for snippet storage.
   ```
@@ -190,9 +190,9 @@ Same process as initial submission:
 ### Description Template (Both Stores)
 
 ```markdown
-# TextBlaze Pro - Boost Your Productivity with Text Expansion
+# TextForge - Boost Your Productivity with Text Expansion
 
-Stop typing the same things over and over. TextBlaze Pro is a powerful text expansion tool that helps you create custom shortcuts for frequently used text.
+Stop typing the same things over and over. TextForge is a powerful text expansion tool that helps you create custom shortcuts for frequently used text.
 
 ## ✨ Key Features
 
@@ -246,7 +246,7 @@ Stop typing the same things over and over. TextBlaze Pro is a powerful text expa
 
 ## 💬 Support
 
-Need help? Have suggestions? Contact us at your-email@example.com
+Need help? Have suggestions? Contact us at support@alienhub.example (replace with your real support email)
 
 ## 🔐 Permissions Explained
 
@@ -397,7 +397,7 @@ For questions about publishing:
 
 For this extension specifically:
 - GitHub Issues: [Your repo]/issues
-- Email: your-email@example.com
+- Email: support@alienhub.example (replace with your real support email)
 
 ---
 

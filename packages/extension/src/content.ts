@@ -1,5 +1,5 @@
 /**
- * Content Script - TextBlaze Pro
+ * Content Script - TextForge
  * Simple text expansion functionality
  */
 
@@ -32,7 +32,6 @@ class TextExpansionModular {
       this.engine.setPersistentVariables(vars);
       this.applyDomainGate();
       this.bindEvents();
-      console.log('✅ Modular content script ready with', snippets.length, 'snippets');
     } catch (e) {
       console.error('Failed to initialize modular content script', e);
     }
@@ -130,7 +129,7 @@ class TextExpansionModular {
   private insertResolvedText(text: string) {
     if (!text) return;
     const active = document.activeElement as HTMLElement | null;
-    if (!active) { try { console.warn('[TextBlaze] No active element to insert text'); } catch {} return; }
+    if (!active) { return; }
     if (this.isTextField(active)) {
       if ((active as any).isContentEditable && typeof (active as any).value !== 'string') {
         // contentEditable
@@ -283,5 +282,4 @@ if (!(window as any).__textForgeInitialized) {
   (window as any).__textForgeInitialized = true;
   // Initialize modular version (keeping legacy initializer minimal)
   new TextExpansionModular();
-  console.log('🎯 TextForge content script loaded');
 }

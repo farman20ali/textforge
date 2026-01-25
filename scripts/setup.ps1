@@ -4,7 +4,7 @@ Param(
 
 $ErrorActionPreference = 'Stop'
 
-Write-Host "TextBlaze Pro - Windows Setup" -ForegroundColor Cyan
+Write-Host "TextForge - Windows Setup" -ForegroundColor Cyan
 Write-Host "================================" -ForegroundColor Cyan
 
 # Ensure we are in repo root

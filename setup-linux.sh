@@ -1,11 +1,11 @@
 #!/bin/bash
-# TextBlaze Pro - Linux/macOS Setup Script
+# TextForge - Linux/macOS Setup Script
 # Automated environment setup for Unix-based systems
 
 set -e  # Exit on error
 
 echo "========================================"
-echo "TextBlaze Pro - Setup Script"
+echo "TextForge - Setup Script"
 echo "========================================"
 echo ""
 

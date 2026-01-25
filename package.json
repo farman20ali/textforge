@@ -47,11 +47,11 @@
     "modular",
     "monetization"
   ],
-  "author": "Your Name",
+  "author": "alienhub",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/text-blaze-clone.git"
+    "url": "https://github.com/farman20ali/textforge.git"
   },
   "engines": {
     "node": ">=18.0.0",

@@ -1,6 +1,6 @@
 /// <reference types="chrome"/>
 /**
- * Background Service Worker - TextBlaze Pro
+ * Background Service Worker - TextForge
  * Simple, clean implementation
  */
 import { StorageModule } from './modules/storage/StorageModule';
@@ -26,8 +26,6 @@ class BackgroundService {
   }
   
   private async initialize(): Promise<void> {
-    console.log('🚀 TextBlaze Pro background starting...');
-    
     chrome.runtime.onMessage.addListener(this.handleMessage.bind(this));
     chrome.runtime.onInstalled.addListener(this.handleInstalled.bind(this));
     chrome.commands?.onCommand?.addListener(this.handleCommand.bind(this));
@@ -40,7 +38,6 @@ class BackgroundService {
     }
     
     await this.ensureDefaultSnippets();
-    console.log('✅ Background service ready');
   }
   
   private handleMessage(
@@ -304,8 +301,8 @@ class BackgroundService {
   }
 
   // Simple config + stats (local only prototype)
-  private CONFIG_KEY = 'textblaze_config';
-  private STATS_KEY = 'textblaze_stats';
+  private CONFIG_KEY = 'textforge_config';
+  private STATS_KEY = 'textforge_stats';
 
   private async getConfig(): Promise<ExtensionConfig> {
     const result = await chrome.storage.local.get(this.CONFIG_KEY);
@@ -376,7 +373,7 @@ class BackgroundService {
     if (existing.length === 0) {
       await this.storage.createSnippet({
         shortcut: 'hello',
-        content: 'Hello, World! This is your first TextBlaze snippet.',
+        content: 'Hello, World! This is your first TextForge snippet.',
         description: 'Sample greeting snippet',
         tags: ['demo']
       });

@@ -10,7 +10,7 @@ const path = require('path');
 
 const distPath = path.join(__dirname, '..', 'packages', 'extension', 'dist');
 
-console.log('🔍 Validating TextBlaze Extension...\n');
+console.log('🔍 Validating TextForge extension...\n');
 
 const requiredFiles = [
   'manifest.json',
@@ -20,7 +20,11 @@ const requiredFiles = [
   'popup.html',
   'popup.js',
   'options.html',
-  'options.js'
+  'options.js',
+  'icons/icon16.png',
+  'icons/icon32.png',
+  'icons/icon48.png',
+  'icons/icon128.png'
 ];
 
 let allValid = true;

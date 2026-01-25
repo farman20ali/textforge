@@ -2,6 +2,7 @@
   "name": "@textforge/shared",
   "version": "1.0.0",
   "description": "Shared utilities, types, and branding for TextForge",
+  "author": "alienhub",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {

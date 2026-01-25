@@ -4,20 +4,20 @@
  */
 
 // Mark that the injection script has been loaded
-(window as any).textBlazeInjected = true;
+(window as any).textForgeInjected = true;
 
 // Set up communication with content script
 const injectAPI = {
   sendMessage: (message: any) => {
     window.postMessage({
-      source: 'textblaze-inject',
+      source: 'textforge-inject',
       ...message
     }, '*');
   },
 
   onMessage: (callback: (message: any) => void) => {
     window.addEventListener('message', (event) => {
-      if (event.data.source === 'textblaze-content') {
+      if (event.data.source === 'textforge-content') {
         callback(event.data);
       }
     });
@@ -25,6 +25,4 @@ const injectAPI = {
 };
 
 // Export API to global scope
-(window as any).textBlazeAPI = injectAPI;
-
-console.log('TextBlaze injection script loaded');
+(window as any).textForgeAPI = injectAPI;
