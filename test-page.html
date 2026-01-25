@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TextBlaze Extension Test Page</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .test-area {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        textarea, input {
+            width: 100%;
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        textarea {
+            height: 100px;
+            resize: vertical;
+        }
+        .success {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .info {
+            background-color: #e2f3ff;
+            border-color: #b3d9ff;
+            color: #0c5460;
+        }
+        .snippet-list {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+        code {
+            background-color: #f1f1f1;
+            padding: 2px 4px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>🚀 TextBlaze Pro Extension Test Page</h1>
+    
+    <div class="test-area success">
+        <h2>✅ Extension Status</h2>
+        <p>Extension has been built successfully and is ready for testing!</p>
+        <p><strong>Fixed Issues:</strong></p>
+        <ul>
+            <li>Removed <code>window</code> object dependencies from service worker context</li>
+            <li>Fixed AnalyticsModule to work in both content script and service worker</li>
+            <li>Fixed SyncModule Chrome storage API calls</li>
+            <li>Updated SyncChange interface compatibility</li>
+        </ul>
+    </div>
+
+    <div class="test-area info">
+        <h2>📥 Installation Instructions</h2>
+        <ol>
+            <li>Open Chrome and navigate to <code>chrome://extensions/</code></li>
+            <li>Enable "Developer mode" (toggle in top right)</li>
+            <li>Click "Load unpacked" button</li>
+            <li>Select this folder: <code>c:\Users\Haier\Downloads\extension-vocab\packages\extension\dist</code></li>
+            <li>The extension should appear in your extensions list</li>
+        </ol>
+    </div>
+
+    <div class="test-area">
+        <h2>🧪 Test Areas</h2>
+        <p>Try typing the default shortcuts in these fields:</p>
+        
+        <h3>Text Input Field</h3>
+        <input type="text" placeholder="Try typing: hello, email, or meeting" />
+        
+        <h3>Textarea Field</h3>
+        <textarea placeholder="Try typing the shortcuts here...
+- Type 'hello' for a greeting
+- Type 'email' for an email signature template  
+- Type 'meeting' for a meeting request template"></textarea>
+        
+        <h3>Content Editable Div</h3>
+        <div contenteditable="true" style="border: 1px solid #ccc; padding: 10px; min-height: 80px; background: white;">
+            Click here and try typing the shortcuts...
+        </div>
+    </div>
+
+    <div class="snippet-list">
+        <h2>📝 Default Snippets Available</h2>
+        <p>The extension comes with these pre-installed snippets:</p>
+        <ul>
+            <li><code>hello</code> → "Hello! Welcome to TextBlaze Pro 👋"</li>
+            <li><code>email</code> → Email signature with dynamic fields: {{name}}, {{title}}, {{company}}</li>
+            <li><code>meeting</code> → Meeting request template with {{name}}, {{topic}}, {{date}}, {{time}}</li>
+        </ul>
+    </div>
+
+    <div class="test-area info">
+        <h2>🔧 Extension Features</h2>
+        <ul>
+            <li><strong>Text Expansion:</strong> Type shortcuts to expand into full text</li>
+            <li><strong>Dynamic Fields:</strong> Interactive form fields in expanded text</li>
+            <li><strong>Cross-Device Sync:</strong> Chrome storage sync for snippets</li>
+            <li><strong>Analytics:</strong> Usage tracking (anonymized)</li>
+            <li><strong>Team Collaboration:</strong> Share snippets with team members</li>
+            <li><strong>Monetization Ready:</strong> Freemium model with Pro/Enterprise tiers</li>
+        </ul>
+    </div>
+
+    <div class="test-area">
+        <h2>⚙️ Extension Management</h2>
+        <p>Access extension features through:</p>
+        <ul>
+            <li><strong>Popup:</strong> Click extension icon in toolbar</li>
+            <li><strong>Options:</strong> Right-click extension → Options</li>
+            <li><strong>Keyboard Shortcuts:</strong>
+                <ul>
+                    <li><code>Ctrl+Shift+E</code> - Toggle text expansion</li>
+                    <li><code>Ctrl+Shift+M</code> - Open snippet manager</li>
+                    <li><code>Ctrl+Shift+F</code> - Search snippets</li>
+                </ul>
+            </li>
+        </ul>
+    </div>
+
+    <script>
+        // Simple test to verify extension interaction
+        console.log('TextBlaze Pro test page loaded');
+        
+        // Listen for extension messages if available
+        if (window.chrome && chrome.runtime) {
+            console.log('Chrome extension API available');
+        }
+    </script>
+</body>
+</html>
