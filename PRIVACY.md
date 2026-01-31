@@ -22,5 +22,5 @@ TextForge does not make network requests for analytics, tracking, advertising, o
 - Host access (`<all_urls>`): required to expand text on sites where you type.
 
 ## Contact
-Support: farman20ali@example.com
+Support: alienhub.dev@example.com
 

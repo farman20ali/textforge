@@ -88,7 +88,7 @@ You'll need to create these images:
   - activeTab: Insert snippets into web pages
   - clipboardWrite: Copy snippets to clipboard
 
-   Contact: farman20ali@gmail.com
+   Contact: alienhub.dev@gmail.com
   Last Updated: January 2026
   ```
 
