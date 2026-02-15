@@ -16,6 +16,7 @@ class SnippetManager {
   async init() {
     this.setupEventListeners();
     this.applyInitialSearchFromUrl();
+    this.renderVersion();
     await this.loadSnippets();
     if (this.pendingEditId) {
       const id = this.pendingEditId;
@@ -29,6 +30,15 @@ class SnippetManager {
     this.renderSnippets();
     this.renderTags();
     this.updateCounts();
+  }
+
+  renderVersion() {
+    try {
+      const el = document.getElementById('versionLabel');
+      if (!el) return;
+      const version = chrome?.runtime?.getManifest?.()?.version;
+      if (version) el.textContent = `v${version}`;
+    } catch {}
   }
 
   applyInitialSearchFromUrl() {
@@ -65,7 +75,6 @@ class SnippetManager {
   document.getElementById('var-export-btn').addEventListener('click', this.handleVarExport.bind(this));
     document.getElementById('sync-btn').addEventListener('click', this.handleSync.bind(this));
     document.getElementById('settings-btn').addEventListener('click', this.openSettings.bind(this));
-    document.getElementById('upgrade-btn').addEventListener('click', this.showUpgrade.bind(this));
 
     // Modal
     document.getElementById('modal-close').addEventListener('click', this.hideModal.bind(this));
@@ -650,10 +659,6 @@ class SnippetManager {
 
   openSettings() {
     chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
-  }
-
-  showUpgrade() {
-    this.showToast('Upgrade feature coming soon!', 'info');
   }
 
   showLoading() {

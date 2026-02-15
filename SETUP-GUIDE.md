@@ -73,6 +73,16 @@ npm run validate
 4. Navigate to and select: `packages/extension/dist`
 5. Extension is now loaded! Click the icon to test
 
+> Note: The files in `packages/extension/releases/*.zip` are **for uploading to extension stores** (Chrome Web Store / Firefox Add-ons). Most Chromium browsers will **not** let end-users install an extension by opening a `.zip` directly.
+
+### Load Extension in Microsoft Edge
+
+1. Open Edge and go to `edge://extensions/`
+2. Enable **"Developer mode"**
+3. Click **"Load unpacked"**
+4. Select: `packages/extension/dist`
+5. Extension is now loaded
+
 ### Making Changes
 
 ```bash
@@ -171,6 +181,8 @@ packages/extension/releases/
 └── textforge-firefox-v1.0.0.zip   ← Upload to Firefox Add-ons
 ```
 
+> Important: The `.zip` files above are **not** meant for direct installation by end users. For local testing, always load `packages/extension/dist` as an unpacked extension.
+
 ---
 
 ## Publishing to Chrome Web Store
@@ -207,6 +219,7 @@ packages/extension/releases/
 4. Click **"Submit for Review"**
 5. Wait 1-3 business days for review
 
+---
 ### Updating Published Extension
 
 1. Update version in `packages/extension/public/manifest.json`
@@ -230,6 +243,23 @@ packages/extension/releases/
 ---
 
 ## Common Issues
+
+### “Proceed with caution… not trusted by Enhanced Safe Browsing” (Chrome)
+
+This warning is expected when installing extensions from outside the Chrome Web Store (for example: loading unpacked for development, or installing from a file). Chrome is warning because **Enhanced Safe Browsing** only fully trusts extensions installed via official sources.
+
+Fix:
+- For real users: publish and install via the **Chrome Web Store**
+- For local development: load `packages/extension/dist` using **Developer mode → Load unpacked** (you can usually proceed/keep the install)
+- If Chrome blocks it due to your security settings: temporarily switch Safe Browsing from **Enhanced** to **Standard** at `chrome://settings/security` (dev machines only)
+
+### “Not enhanced web browser extension” (during installation)
+
+This typically appears when someone tries to install the extension from a `.zip` file (or another unsupported distribution method) instead of installing from an official store.
+
+Fix:
+- For local testing: use **Developer mode → Load unpacked** and select `packages/extension/dist`
+- For real users: publish and install via the **Chrome Web Store** (or the target browser’s official add-ons store)
 
 ### "Cannot load extension" error
 

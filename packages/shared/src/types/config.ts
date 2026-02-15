@@ -228,7 +228,7 @@ export interface APIConfig {
 export const defaultConfig: AppConfig = {
   app: {
     name: "TextForge",
-    version: "1.0.0",
+    version: "1.0.1",
     environment: "production",
     debug: false,
     locale: "en-US",

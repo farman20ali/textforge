@@ -37,7 +37,6 @@ class BackgroundService {
       chrome.omnibox.onInputEntered.addListener(this.handleOmniboxInputEntered.bind(this));
     }
     
-    await this.ensureDefaultSnippets();
   }
   
   private handleMessage(
@@ -365,18 +364,28 @@ class BackgroundService {
   }
 
   private async handleInstalled(): Promise<void> {
-    await this.ensureDefaultSnippets();
+    try {
+      await this.ensureDefaultSnippets();
+    } catch (e: any) {
+      // Can happen if initialization races on fresh installs.
+      if (e?.message?.includes('Shortcut already exists')) return;
+      throw e;
+    }
   }
 
   private async ensureDefaultSnippets(): Promise<void> {
     const existing = await this.storage.getSnippets();
     if (existing.length === 0) {
-      await this.storage.createSnippet({
-        shortcut: 'hello',
-        content: 'Hello, World! This is your first TextForge snippet.',
-        description: 'Sample greeting snippet',
-        tags: ['demo']
-      });
+      try {
+        await this.storage.createSnippet({
+          shortcut: 'hello',
+          content: 'Hello, World! This is your first TextForge snippet.',
+          description: 'Sample greeting snippet',
+          tags: ['demo']
+        });
+      } catch (e: any) {
+        if (!e?.message?.includes('Shortcut already exists')) throw e;
+      }
       console.log('🌱 Default snippets created');
     }
   }

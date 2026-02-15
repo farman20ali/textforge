@@ -64,6 +64,12 @@ npm run format
 3. Click "Load unpacked"
 4. Select packages/extension/dist
 
+# Load extension in Microsoft Edge:
+1. Open edge://extensions/
+2. Enable "Developer mode"
+3. Click "Load unpacked"
+4. Select packages/extension/dist
+
 # Reload after changes:
 - Click reload icon on chrome://extensions/
 - Or run: npm run build
@@ -73,7 +79,7 @@ npm run format
 
 ```
 packages/extension/dist/          → Unpacked extension (for testing)
-packages/extension/releases/      → Packaged zips (for upload)
+packages/extension/releases/      → Packaged zips (for store upload; not direct install)
 packages/extension/public/        → Static files (manifest, icons, CSS)
 packages/extension/src/           → Source code (TypeScript)
 ```
@@ -136,6 +142,15 @@ npm run build
 - Check manifest.json syntax
 - Run validation: `npm run validate`
 - Check Chrome console for specific errors
+
+**Seeing “Not enhanced web browser extension” while installing?**
+- End users generally cannot install from `releases/*.zip` directly.
+- For local testing, use Developer mode → Load unpacked and pick `packages/extension/dist`.
+
+**Seeing “Proceed with caution… not trusted by Enhanced Safe Browsing” (Chrome)?**
+- This is expected for extensions installed outside the Chrome Web Store (including unpacked/dev installs).
+- For end users, publish via the Chrome Web Store to avoid this warning.
+- If Chrome blocks install on a dev machine, switch Safe Browsing to Standard at `chrome://settings/security`.
 
 ## See Also
 

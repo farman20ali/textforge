@@ -5,7 +5,7 @@
 
 // Application constants
 export const APP_NAME = 'TextForge';
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 export const APP_DESCRIPTION = 'Professional text expansion and automation tool';
 
 // Limits and constraints

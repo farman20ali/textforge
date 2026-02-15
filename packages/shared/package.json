@@ -1,6 +1,6 @@
 {
   "name": "@textforge/shared",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Shared utilities, types, and branding for TextForge",
   "author": "alienhub",
   "main": "dist/index.js",

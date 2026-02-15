@@ -224,8 +224,6 @@ class PopupManager {
       });
     });
     
-    // Show upgrade banner if needed
-    this.showUpgradeBannerIfNeeded();
   }
   
   private renderSnippetItem(snippet: any): string {

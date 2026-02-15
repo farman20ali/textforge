@@ -62,8 +62,8 @@ See [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) for the complete competitive road
 
 ### Freemium Model
 - **Free Tier**: 10 snippets, basic expansion
-- **Pro Tier** ($4.99/month): Unlimited snippets, dynamic fields, analytics
-- **Enterprise** ($29.99/month): Team features, API access, priority support
+- **Pro Tier**: Unlimited snippets, advanced fields, analytics
+- **Enterprise**: Team features, admin controls, priority support
 
 ### Additional Revenue
 - Custom template marketplace
@@ -132,6 +132,8 @@ npm run package:extension  # Create Chrome + Firefox zips
 Output files:
 - `packages/extension/releases/textforge-chrome-v1.0.0.zip`
 - `packages/extension/releases/textforge-firefox-v1.0.0.zip`
+
+Note: These `.zip` files are **for uploading to extension stores** (Chrome Web Store / Firefox Add-ons). For local testing, load `packages/extension/dist` via Developer mode (Chrome: `chrome://extensions/`, Edge: `edge://extensions/`).
 
 See [PUBLISHING.md](PUBLISHING.md) for Chrome Web Store upload instructions.
 

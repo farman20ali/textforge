@@ -103,7 +103,7 @@ export const BRANDING = {
    * Version Information
    * These are automatically updated by the build system
    */
-  VERSION: '1.0.0', // Synced with package.json
+  VERSION: '1.0.1', // Synced with package.json
   BUILD_DATE: new Date().toISOString(),
 } as const;
 

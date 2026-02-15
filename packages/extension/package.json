@@ -1,6 +1,6 @@
 {
   "name": "@textforge/extension",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "TextForge browser extension - professional text expansion and automation",
   "author": "alienhub",
   "private": true,
@@ -8,13 +8,14 @@
     "dev": "webpack --mode development --watch",
     "build": "npm --prefix ../shared run build && webpack --mode production",
     "package": "npm run build && npm run package:chrome && npm run package:firefox",
+    "release": "npm run package",
     "package:chrome": "node scripts/package-zip.js chrome",
     "package:firefox": "node scripts/package-zip.js firefox",
     "test": "jest",
     "lint": "eslint src --ext .ts"
   },
   "dependencies": {
-    "@textforge/shared": "^1.0.0",
+    "@textforge/shared": "^1.0.1",
     "webextension-polyfill": "^0.10.0"
   },
   "devDependencies": {

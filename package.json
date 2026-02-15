@@ -1,6 +1,6 @@
 {
   "name": "textforge",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Professional text expansion and automation platform - offline-first with cloud sync",
   "private": true,
   "workspaces": [
@@ -23,7 +23,9 @@
     "format": "prettier --write packages/*/src/**/*.{ts,tsx,js,jsx,json,md}",
     "package:extension": "cd packages/extension && npm run package",
     "validate": "node scripts/validate-extension.js",
-    "release": "npm run build && npm run validate && npm run package:extension"
+    "release": "npm run build && npm run validate && npm run package:extension",
+    "version:set": "node scripts/bump-version.js",
+    "version:patch": "node scripts/bump-version.js patch"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -39,10 +41,10 @@
     "typescript": "^5.0.0"
   },
   "keywords": [
-    "text-expansion", 
-    "productivity", 
-    "browser-extension", 
-    "automation", 
+    "text-expansion",
+    "productivity",
+    "browser-extension",
+    "automation",
     "snippets",
     "modular",
     "monetization"
