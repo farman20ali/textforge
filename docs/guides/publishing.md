@@ -43,6 +43,22 @@ GitHub Actions ([`release.yml`](../../.github/workflows/release.yml)) automatica
 4. Attests build provenance via `actions/attest-build-provenance`.
 5. Publishes the GitHub Release using `docs/release/release_doc_<tag>.md` as the release body and attaches the `.zip` files, `SHA256SUMS.txt`, and the release document.
 
+### Pull CI-Built Zips for Store Uploads (Recommended)
+
+Use the cross-platform release helper so your Chrome, Edge, and Firefox uploads match the exact CI-built & attested GitHub Release artifacts:
+
+```bash
+# Windows (PowerShell)
+.\scripts\get-release.ps1 -Mode github -Tag v1.0.1 -VerifyAttestation
+
+# Linux / macOS
+chmod +x scripts/get-release.sh
+./scripts/get-release.sh --mode github --tag v1.0.1 --verify-attestation
+
+# Interactive (any OS)
+npm run release:get
+```
+
 ---
 
 ## 3. Store Submissions

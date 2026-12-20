@@ -32,6 +32,9 @@ npm run version:patch          # Bump patch version across manifests & shared co
 npm run version:set -- 1.0.2   # Set an explicit semver version
 npm run release                # Build + validate + package Chrome & Firefox zips
 npm run release:doc            # Generate/update docs/release/release_doc_v<version>.md
+npm run release:get            # Interactive: pull verified GitHub tag zips or build locally
+node scripts/get-release.js --mode github --tag v1.0.1 --verify-attestation
+node scripts/get-release.js --mode local
 
 # Target-specific zip packaging
 npm run package:chrome
