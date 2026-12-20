@@ -3,7 +3,7 @@
 - **Tag:** `v1.0.2`
 - **Version:** `1.0.2`
 - **Date:** 2026-12-20
-- **Commit:** `cacfcf5`
+- **Commit:** `b617f71`
 - **Publisher:** alienhub
 - **License:** Apache-2.0
 
@@ -26,16 +26,12 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.36 KB (91502 bytes) | `81717cfe5956724d8dbe19b105c988c5d7684f8314db66aaf03fa82a1d0aeff3` |
-| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.41 KB (91557 bytes) | `3d10e6c93d93f24990493aa1193b470ad37e7f888782145201f1c1f74bdc35aa` |
+| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.33 KB (91476 bytes) | `554cc13e5c750edf44be04ee6b1759e86908d32e6da940d16b4e958c2749c506` |
+| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.39 KB (91531 bytes) | `87ca0c2f7f41efb91d775a5793d3afe0e8eb15a9b0b0224d896b30bb2fa95ec3` |
 
-## Commits Included (since `v1.0.1`)
+## Commits Included
 
-- feat: implement shadow-DOM quick command palette and update release documentation (cacfcf5)
-- feat: implement extension core with background service, content scripts, and UI modules (3543b8b)
-- feat: implement extension core with background service, content scripts, and UI modules (3961151)
-- feat: add release management guides and multi-platform retrieval scripts (0d3a007)
-- docs(release): add release_doc_v1.0.1 [skip ci] (8feff54)
+- docs: add project site, release documentation, store listing guide, and extension icons (b617f71)
 
 ## Verify Locally from Source
 
