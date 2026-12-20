@@ -23,7 +23,7 @@
     "@types/chrome": "^0.0.246",
     "@types/jest": "^29.0.0",
     "@types/webextension-polyfill": "^0.10.0",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.76.0",
     "@typescript-eslint/parser": "^6.0.0",
     "archiver": "^8.0.0",
     "baseline-browser-mapping": "^2.9.18",
