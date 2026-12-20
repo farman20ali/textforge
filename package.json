@@ -15,7 +15,7 @@
     "dev:extension": "npm --workspace=@textforge/extension run dev",
     "package:chrome": "npm --workspace=@textforge/extension run package:chrome",
     "package:firefox": "npm --workspace=@textforge/extension run package:firefox",
-    "test": "npm run test --workspaces",
+    "test": "npm run build:shared && npm run test --workspaces",
     "lint": "npm run lint --workspaces",
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,js,jsx,json,css,html}\"",

@@ -233,7 +233,7 @@ export class CommandPalette {
               s.shortcut.toLowerCase().includes(q) ||
               s.content.toLowerCase().includes(q) ||
               (s.description || '').toLowerCase().includes(q) ||
-              (s.tags || []).some((t) => t.toLowerCase().includes(q))
+              (s.tags || []).some((t: string) => t.toLowerCase().includes(q))
           );
       this.activeIndex = 0;
       renderList();

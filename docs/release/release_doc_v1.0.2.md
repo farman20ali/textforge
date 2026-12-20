@@ -3,7 +3,7 @@
 - **Tag:** `v1.0.2`
 - **Version:** `1.0.2`
 - **Date:** 2026-12-20
-- **Commit:** `3961151`
+- **Commit:** `5e74fd7`
 - **Publisher:** alienhub
 - **License:** Apache-2.0
 
@@ -26,11 +26,12 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 56.91 KB (58279 bytes) | `4328c8d2d72f73a79e434138663866071a90372ca11f62b0f0ec1fb08e490974` |
-| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 56.97 KB (58334 bytes) | `500fd13405ec1f089e9c862bc6ee1276b4baed5148f1dbd0065c15d8616a63e3` |
+| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 56.91 KB (58279 bytes) | `efa74ea0469e5c0109b1f92e515b9576df82a44c3ea8dff8ed3e0bc8d70de4b1` |
+| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 56.97 KB (58334 bytes) | `97d4f0ba90b1db62a6371595431a7ba35e92ffab30207c1da88426e23703d03c` |
 
 ## Commits Included (since `v1.0.1`)
 
+- feat: implement extension core with background service, content scripts, and UI modules (3543b8b)
 - feat: implement extension core with background service, content scripts, and UI modules (3961151)
 - feat: add release management guides and multi-platform retrieval scripts (0d3a007)
 - docs(release): add release_doc_v1.0.1 [skip ci] (8feff54)

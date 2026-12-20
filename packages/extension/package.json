@@ -12,7 +12,7 @@
     "release": "npm run package",
     "package:chrome": "node scripts/package-zip.js chrome",
     "package:firefox": "node scripts/package-zip.js firefox",
-    "test": "tsc -p tsconfig.test.json && jest",
+    "test": "npm --prefix ../shared run build && tsc -p tsconfig.test.json && jest",
     "lint": "eslint src --ext .ts,.js"
   },
   "dependencies": {
