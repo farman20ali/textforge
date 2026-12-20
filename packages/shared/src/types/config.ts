@@ -73,7 +73,7 @@ export interface AppConfig {
 
 export interface TextExpansionConfig {
   enabled: boolean;
-  triggerMode: 'space' | 'tab' | 'enter' | 'immediate';
+  triggerMode: 'space' | 'tab' | 'enter' | 'ctrlSpace' | 'immediate';
   caseSensitive: boolean;
   preserveCase: boolean;
   undoSupport: boolean;

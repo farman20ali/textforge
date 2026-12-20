@@ -5,96 +5,128 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Welcome to TextForge</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
         body {
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             margin: 0;
-            padding: 0;
-            background: linear-gradient(135deg, #007ACC 0%, #0099ff 100%);
+            padding: 24px;
+            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
+            color: #1e293b;
         }
         .welcome-container {
-            background: white;
-            padding: 60px;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            background: #ffffff;
+            padding: 44px;
+            border-radius: 16px;
+            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
             text-align: center;
-            max-width: 500px;
+            max-width: 540px;
+            width: 100%;
         }
         .logo {
-            font-size: 48px;
-            margin-bottom: 20px;
-        }
-        h1 {
-            color: #007ACC;
-            margin-bottom: 20px;
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 16px;
+            border-radius: 14px;
+            background: #eef2ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             font-size: 32px;
         }
+        h1 {
+            color: #1e293b;
+            margin: 0 0 12px;
+            font-size: 28px;
+        }
         p {
-            color: #666;
+            color: #475569;
             line-height: 1.6;
-            margin-bottom: 30px;
+            margin: 0 0 28px;
+            font-size: 15px;
         }
         .cta-button {
-            background: #007ACC;
-            color: white;
-            padding: 15px 30px;
+            background: #4f46e5;
+            color: #ffffff;
+            padding: 13px 28px;
             border: none;
-            border-radius: 6px;
-            font-size: 16px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
             cursor: pointer;
             text-decoration: none;
             display: inline-block;
-            transition: background 0.2s;
+            transition: background 0.15s;
         }
         .cta-button:hover {
-            background: #0056b3;
+            background: #4338ca;
         }
         .features {
-            margin-top: 40px;
+            margin: 0 0 28px;
             text-align: left;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 16px 20px;
         }
         .feature {
-            margin-bottom: 15px;
+            margin-bottom: 12px;
             display: flex;
             align-items: center;
+            gap: 10px;
+            font-size: 14px;
+            color: #334155;
+        }
+        .feature:last-child {
+            margin-bottom: 0;
         }
         .feature-icon {
-            margin-right: 10px;
-            font-size: 20px;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        code {
+            background: #eef2ff;
+            color: #4338ca;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
         }
     </style>
 </head>
 <body>
     <div class="welcome-container">
-        <div class="logo">⚡</div>
+        <div class="logo" aria-hidden="true">⚡</div>
         <h1>Welcome to TextForge</h1>
-        <p>Speed up your typing with professional text expansion. Create shortcuts for commonly used text and insert them anywhere with just a few keystrokes.</p>
-        
+        <p>The open-source, local-first text expander. Create unlimited shortcuts and expand them anywhere with zero tracking.</p>
+
         <div class="features">
             <div class="feature">
                 <span class="feature-icon">🚀</span>
-                <span>Create unlimited text snippets</span>
+                <span><strong>Unlimited local snippets</strong> — try typing <code>hello</code> + Space in any text box</span>
             </div>
             <div class="feature">
                 <span class="feature-icon">💡</span>
-                <span>Dynamic fields and variables</span>
+                <span><strong>Dynamic placeholders</strong> — <code>{{date}}</code>, <code>{{time}}</code>, <code>{{uuid}}</code>, <code>{{cursor}}</code>, and variables</span>
             </div>
             <div class="feature">
-                <span class="feature-icon">🔄</span>
-                <span>Sync across all your devices</span>
+                <span class="feature-icon">🔒</span>
+                <span><strong>100% local &amp; auditable</strong> — zero network requests, skips password &amp; card fields</span>
             </div>
             <div class="feature">
-                <span class="feature-icon">⚡</span>
-                <span>Works on any website</span>
+                <span class="feature-icon">⌨️</span>
+                <span><strong>Quick navigation</strong> — <code>Ctrl+Shift+M</code> Manager · <code>Ctrl+Shift+E</code> Toggle · <code>tf</code> in address bar</span>
             </div>
         </div>
-        
-        <a href="#" class="cta-button" id="getStartedBtn">
-            Get Started
-        </a>
+
+        <button type="button" class="cta-button" id="getStartedBtn">
+            Open Snippet Manager
+        </button>
     </div>
     <script defer src="welcome.js"></script>
 </body>

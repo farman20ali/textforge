@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TextForge Extension Test Page</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 24px;
+            line-height: 1.6;
+            color: #1e293b;
+            background: #f8fafc;
+        }
+        .card {
+            background: #fff;
+            margin: 18px 0;
+            padding: 18px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+        }
+        textarea, input {
+            width: 100%;
+            box-sizing: border-box;
+            margin: 8px 0;
+            padding: 10px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+        textarea { height: 100px; resize: vertical; }
+        .editable {
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            padding: 12px;
+            min-height: 80px;
+            background: #fff;
+        }
+        .info { background: #eef2ff; border-color: #c7d2fe; }
+        .warn { background: #fef2f2; border-color: #fecaca; }
+        code {
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+    </style>
+</head>
+<body>
+    <h1>TextForge Extension Test Page</h1>
+
+    <div class="card info">
+        <h2>Setup</h2>
+        <ol>
+            <li>Build the extension with <code>npm run build</code>.</li>
+            <li>Open <code>chrome://extensions/</code> and enable <strong>Developer mode</strong>.</li>
+            <li>Click <strong>Load unpacked</strong> and select <code>packages/extension/dist</code>.</li>
+            <li>Try typing <code>hello</code> followed by Space (the default sample snippet).</li>
+        </ol>
+    </div>
+
+    <div class="card">
+        <h2>Supported Input Fields</h2>
+        <label for="plain-input">Text Input</label>
+        <input id="plain-input" type="text" placeholder="Type: hello + Space" />
+
+        <label for="plain-textarea">Textarea</label>
+        <textarea id="plain-textarea" placeholder="Type: hello + Space"></textarea>
+
+        <label>Content Editable</label>
+        <div class="editable" contenteditable="true" aria-label="Content editable test area"></div>
+    </div>
+
+    <div class="card warn">
+        <h2>Sensitive Field Protection Check</h2>
+        <p>Snippets must <strong>never</strong> expand in password or one-time-code fields:</p>
+        <label for="password-field">Password Field (expansion blocked)</label>
+        <input id="password-field" type="password" placeholder="Type 'hello' + Space — should NOT expand" />
+
+        <label for="otp-field">One-Time Code Field (expansion blocked)</label>
+        <input id="otp-field" type="text" autocomplete="one-time-code" placeholder="Type 'hello' + Space — should NOT expand" />
+    </div>
+
+    <div class="card">
+        <h2>Shortcuts &amp; Omnibox</h2>
+        <ul>
+            <li><code>Ctrl+Shift+E</code> — Toggle text expansion on/off</li>
+            <li><code>Ctrl+Shift+M</code> — Open Snippet Manager</li>
+            <li><code>Ctrl+Shift+F</code> — Search snippets</li>
+            <li>Address bar: type <code>tf</code> then Space/Tab to search snippets</li>
+        </ul>
+    </div>
+</body>
+</html>

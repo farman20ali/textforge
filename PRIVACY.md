@@ -1,26 +1,25 @@
 # TextForge Privacy Policy
 
-Last updated: 2026-01-25
+Last updated: 2026-12-20
 
 ## Summary
-TextForge is an offline-first text expansion browser extension. By default, it stores your snippets and settings locally in your browser.
+TextForge is a free, open-source, local-first text expansion browser extension. By default, all snippets, variables, and settings stay on your device.
 
 ## Data Collection
-TextForge does not collect, transmit, sell, or share personal data.
+TextForge does **not** collect, transmit, sell, or share personal data or typed text.
 
 ## Data Storage
-- Snippets, variables, and settings are stored locally using the browser’s extension storage (e.g. `chrome.storage.local`).
-- Data stays on your device unless you export it or you choose to sync it using third-party tooling outside the extension.
+- Snippets, variables, and settings are stored locally using browser extension storage (`chrome.storage.local`).
+- Data leaves your device only if you manually export a JSON file.
 
 ## Network Requests
-TextForge does not make network requests for analytics, tracking, advertising, or remote code.
+TextForge makes **no** outbound network requests for telemetry, analytics, advertising, or remote code.
 
 ## Permissions
-- `storage`: store snippets/settings locally.
-- `activeTab`: insert snippets into the currently active tab when you click an action in the popup.
-- `clipboardWrite`: copy resolved snippet text to the clipboard when you click copy.
-- Host access (`<all_urls>`): required to expand text on sites where you type.
+- `storage`: store snippets, variables, and settings locally.
+- `activeTab`: insert a snippet into the active tab when triggered from the popup or omnibox.
+- `clipboardWrite`: copy resolved snippet text to your clipboard when you click Copy.
+- Site access (`<all_urls>` in the current MVP; moving to optional per-site permissions in Phase 0): required to detect shortcuts and expand text in fields where you type.
 
 ## Contact
-Support: alienhub.dev@example.com
-
+Questions or privacy requests can be opened via [GitHub Issues](https://github.com/farman20ali/textforge/issues).

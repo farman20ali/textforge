@@ -4,10 +4,10 @@
 
 ```bash
 # Windows
-setup-windows.bat
+scripts\setup-windows.bat
 
 # Linux/macOS
-chmod +x setup-linux.sh && ./setup-linux.sh
+chmod +x scripts/setup-linux.sh && ./scripts/setup-linux.sh
 
 # Manual
 npm install
@@ -154,6 +154,6 @@ npm run build
 
 ## See Also
 
-- [README.md](README.md) - Project overview
-- [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) - Development roadmap
-- [PUBLISHING.md](PUBLISHING.md) - Chrome Web Store publishing guide
+- [README](../../README.md) - Project overview
+- [Product Strategy & Roadmap](../strategy/product-strategy-and-roadmap.md) - Strategy and phased roadmap
+- [Publishing Guide](publishing.md) - Chrome Web Store publishing guide

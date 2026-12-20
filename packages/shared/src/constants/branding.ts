@@ -22,7 +22,7 @@ export const BRANDING = {
    * Product Tagline
    * Short description of the product
    */
-  PRODUCT_TAGLINE: 'Professional Text Expansion & Automation',
+  PRODUCT_TAGLINE: 'Open-Source, Local-First Text Expansion',
   
   /**
    * Short Name
@@ -34,37 +34,37 @@ export const BRANDING = {
    * Full Product Name
    * Complete branding string for formal contexts
    */
-  PRODUCT_FULL_NAME: 'TextForge - Text Expansion & Automation',
+  PRODUCT_FULL_NAME: 'TextForge - Local-First Text Expander',
   
   /**
    * Company/Author Name
    */
-  COMPANY_NAME: 'TextForge Team',
+  COMPANY_NAME: 'alienhub',
   
   /**
    * Homepage URL
    */
-  HOMEPAGE_URL: 'https://textforge.app',
+  HOMEPAGE_URL: 'https://github.com/farman20ali/textforge',
   
   /**
    * Support/Help URL
    */
-  SUPPORT_URL: 'https://textforge.app/support',
+  SUPPORT_URL: 'https://github.com/farman20ali/textforge/issues',
   
   /**
    * Documentation URL
    */
-  DOCS_URL: 'https://textforge.app/docs',
+  DOCS_URL: 'https://github.com/farman20ali/textforge#documentation',
   
   /**
    * Privacy Policy URL
    */
-  PRIVACY_URL: 'https://textforge.app/privacy',
+  PRIVACY_URL: 'https://github.com/farman20ali/textforge/blob/master/PRIVACY.md',
   
   /**
    * Terms of Service URL
    */
-  TERMS_URL: 'https://textforge.app/terms',
+  TERMS_URL: 'https://github.com/farman20ali/textforge/blob/master/LICENSE',
   
   /**
    * Omnibox Keyword
@@ -76,7 +76,7 @@ export const BRANDING = {
    * Extension Description
    * Used in manifest and store listings
    */
-  EXTENSION_DESCRIPTION: 'A powerful, offline-first text expansion and automation tool. Create custom shortcuts that expand into full text, with dynamic placeholders, forms, and automation.',
+  EXTENSION_DESCRIPTION: 'Open-source, local-first text expansion. Create unlimited shortcuts with dynamic placeholders and variables.',
   
   /**
    * Theme Colors
@@ -94,9 +94,7 @@ export const BRANDING = {
    * Social Links (optional)
    */
   SOCIAL: {
-    GITHUB: 'https://github.com/textforge/textforge',
-    TWITTER: 'https://twitter.com/textforge',
-    DISCORD: 'https://discord.gg/textforge',
+    GITHUB: 'https://github.com/farman20ali/textforge',
   },
   
   /**

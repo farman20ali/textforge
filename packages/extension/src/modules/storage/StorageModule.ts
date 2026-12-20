@@ -4,6 +4,7 @@ export interface CreateSnippetInput {
   description?: string;
   tags?: string[];
   folder?: string;
+  favorite?: boolean;
 }
 
 export interface StoredSnippet extends CreateSnippetInput {
@@ -47,6 +48,7 @@ export class StorageModule {
       description: input.description || '',
       tags: input.tags || [],
       folder: input.folder || 'default',
+      favorite: Boolean(input.favorite),
       createdAt: now,
       updatedAt: now,
       usageCount: 0
@@ -73,7 +75,8 @@ export class StorageModule {
     if (typeof updates.content === 'string') snippet.content = updates.content;
     if (typeof updates.description === 'string') snippet.description = updates.description;
     if (updates.tags) snippet.tags = updates.tags;
-    if (updates.folder) snippet.folder = updates.folder;
+    if (typeof updates.folder === 'string') snippet.folder = updates.folder || 'default';
+    if (typeof updates.favorite === 'boolean') snippet.favorite = updates.favorite;
     snippet.updatedAt = Date.now();
     const area = safeChromeStorageLocal();
     if (area) await area.set({ [STORAGE_KEY]: snippets });

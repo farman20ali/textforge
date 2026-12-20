@@ -24,7 +24,7 @@
 2. Navigate to project folder
 3. Run:
    ```batch
-   setup-windows.bat
+   scripts\setup-windows.bat
    ```
 4. Wait for installation and build to complete
 5. Follow on-screen instructions
@@ -34,8 +34,8 @@
 2. Navigate to project folder
 3. Run:
    ```bash
-   chmod +x setup-linux.sh
-   ./setup-linux.sh
+   chmod +x scripts/setup-linux.sh
+   ./scripts/setup-linux.sh
    ```
 4. Wait for installation and build to complete
 5. Follow on-screen instructions

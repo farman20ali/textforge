@@ -1,230 +1,80 @@
-# TextForge - Professional Text Expansion & Automation Platform
+# TextForge
 
-Publisher: alienhub
+By **alienhub** · **The open-source, local-first text expander you can audit.**
 
-## Status (January 2026)
+Create unlimited text shortcuts with dynamic placeholders and variables—stored locally in your browser with zero tracking and zero network requests.
 
-This repo contains a **working browser extension MVP** with offline-first text expansion, dynamic placeholders, variables, keyboard shortcuts, and omnibox integration.
+## Current Features
 
-**Current Phase:** Phase 1 (Platform Wiring) - 90% Complete  
-**Next Phase:** Phase 2 (Advanced Expansion & UI Overhaul)
+- **Unlimited Local Snippets**: Create, edit, duplicate, search, tag, and export snippets locally via `chrome.storage.local`.
+- **Dynamic Placeholders**: Supports `{{date}}`, `{{date:YYYY/MM/DD}}`, `{{time}}`, `{{time:HH:mm:ss}}`, `{{datetime}}`, `{{uuid}}`, `{{cursor}}`, `{{var:name|default}}`, and `{{config:path}}`.
+- **Persistent Variables**: Manage reusable variables and import/export them as JSON.
+- **Trigger Modes & Domain Rules**: Expand on `Space`, `Tab`, `Enter`, `Ctrl+Space`, or `Immediate`, with allowlist/blocklist domain controls.
+- **Sensitive-Field Protection**: Never expands inside password, credit-card, or one-time-code fields.
+- **Keyboard Shortcuts & Omnibox**:
+  - `Ctrl+Shift+E` — Toggle expansion on/off
+  - `Ctrl+Shift+M` — Open Snippet Manager
+  - `Ctrl+Shift+F` — Search snippets in Manager
+  - Type `tf <query>` in the address bar to search and insert snippets
 
-See [DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md) for the complete competitive roadmap.
+## Quick Start
 
-## 🎯 Project Overview
+### Prerequisites
+- Node.js 18+ and npm 8+
 
-**TextForge** is a next-generation text expansion and automation platform that addresses key limitations in existing tools:
-
-- ✅ **Offline-First** - Full functionality without cloud dependency
-- ✅ **Generous Free Tier** - Core features free forever
-- 🚧 **Modern UI** - Clean, fast interface (Phase 2)
-- 🚧 **Template Marketplace** - Community-driven snippets (Phase 4)
-- 🚧 **Plugin System** - Extensible architecture (Phase 5)
-- 🚧 **AI Automation** - Smart suggestions and workflows (Phase 5)
-
-### ✨ Current Features (Phase 0-1)
-- **Text Expansion Engine**: Custom shortcuts for frequently used text
-- **Dynamic Placeholders**: `{date}`, `{time}`, `{clipboard}`, variables
-- **Keyboard Shortcuts**: 
-  - `Ctrl+Shift+E` - Toggle expansion on/off
-  - `Ctrl+Shift+M` - Open snippet manager
-  - `Ctrl+Shift+F` - Search snippets
-- **Omnibox Integration**: Type `tf` in address bar to search/insert snippets
-- **Variables System**: User-defined variables with import/export
-- **Storage**: Local-first with chrome.storage.local
-- **UI Pages**: Popup, Manager, Options, Welcome
-
-## 🏗️ Architecture Principles
-
-### 1. **Modular Design**
-- Each feature is a separate, interchangeable module
-- Independent development and testing
-- Plugin system ready (Phase 5)
-
-### 2. **Configurable Branding**
-- All branding controlled via `packages/shared/src/constants/branding.ts`
-- Everything parameterized through config files
-- Market-specific customization
-
-### 3. **Monetization-Ready**
-- Built-in premium features
-- Subscription management
-- Enterprise licensing
-- White-label capabilities
-
-### 4. **Cross-Platform**
-- Browser extension (Chrome, Firefox, Edge)
-- Web application
-- Desktop app (future)
-- Mobile app (future)
-
-## 💰 Revenue Streams
-
-### Freemium Model
-- **Free Tier**: 10 snippets, basic expansion
-- **Pro Tier**: Unlimited snippets, advanced fields, analytics
-- **Enterprise**: Team features, admin controls, priority support
-
-### Additional Revenue
-- Custom template marketplace
-- Integration partnerships
-- White-label licensing
-- API usage fees
-
-## 🚀 Quick Start
-
-### Automated Setup (Recommended)
-
-**Windows:**
+### Install & Build
 ```bash
-setup-windows.bat
+npm install
+npm run build
 ```
 
-**Linux/macOS:**
+### Load in Chrome / Edge
+1. Open `chrome://extensions/` (or `edge://extensions/`).
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select `packages/extension/dist`.
+4. Open [examples/test-extension.html](examples/test-extension.html) in your browser to try expanding snippets.
+
+### Useful Commands
 ```bash
-chmod +x setup-linux.sh
-./setup-linux.sh
+npm run dev          # Watch and rebuild extension on changes
+npm test             # Run unit tests across workspaces
+npm run lint         # Run ESLint across packages
+npm run validate     # Verify built extension files and manifest
+npm run release      # Build, validate, and package Chrome + Firefox zips
 ```
 
-These scripts will:
-- Check Node.js/npm installation
-- Install all dependencies
-- Build the extension
-- Show next steps
+## Project Structure
 
-### Manual Setup
-
-1. **Clone and Install**
-   ```bash
-   git clone <repository>
-   cd extension-vocab
-   npm install
-   ```
-
-2. **Build**
-   ```bash
-   npm run build    # Build shared + extension
-   ```
-
-3. **Load in Chrome**
-   - Open `chrome://extensions/`
-   - Enable "Developer mode"
-   - Click "Load unpacked"
-   - Select `packages/extension/dist`
-
-4. **Development Mode**
-   ```bash
-   npm run dev      # Watch mode for development
-   ```
-
-### Production Release
-
-```bash
-# Build, validate, and package in one command
-npm run release
-
-# Or step by step:
-npm run build              # Build production bundle
-npm run validate           # Check for issues
-npm run package:extension  # Create Chrome + Firefox zips
-```
-
-Output files:
-- `packages/extension/releases/textforge-chrome-v1.0.0.zip`
-- `packages/extension/releases/textforge-firefox-v1.0.0.zip`
-
-Note: These `.zip` files are **for uploading to extension stores** (Chrome Web Store / Firefox Add-ons). For local testing, load `packages/extension/dist` via Developer mode (Chrome: `chrome://extensions/`, Edge: `edge://extensions/`).
-
-See [PUBLISHING.md](PUBLISHING.md) for Chrome Web Store upload instructions.
-
-## � Documentation
-
-- **[SETUP-GUIDE.md](SETUP-GUIDE.md)** - Complete setup and publishing walkthrough
-- **[COMMANDS.md](COMMANDS.md)** - Quick command reference  
-- **[DEVELOPMENT-PLAN.md](DEVELOPMENT-PLAN.md)** - Development roadmap and architecture
-- **[PUBLISHING.md](PUBLISHING.md)** - Chrome Web Store & Firefox Add-ons publishing guide
-- **[CONTRIBUTING.md](CONTRIBUTING.md)** - Contribution guidelines
-
-## �📦 Packaging & Publishing
-
-See [PUBLISHING.md](PUBLISHING.md) for a step-by-step Chrome Web Store upload guide.
-
-## 📁 Project Structure
-
-```
-text-blaze-clone/
+```text
+textforge/
+├── .github/                  # CI workflows, Dependabot, issue & PR templates
+├── docs/
+│   ├── strategy/             # Product strategy and phased roadmap
+│   ├── guides/               # Setup, commands, and store publishing guides
+│   ├── archive/              # Historical planning and rebrand notes
+│   └── store-assets/         # Store screenshots and promotional images
+├── examples/                 # Sample HTML pages for manual extension testing
 ├── packages/
-│   ├── extension/      # Browser extension (current MVP)
-│   └── shared/         # Shared utilities and types
-├── config/             # Configuration files
-├── docs/               # Documentation
-├── scripts/            # Build and deployment scripts
-└── tools/              # Development tools
+│   ├── extension/            # Manifest V3 browser extension (@textforge/extension)
+│   └── shared/               # Shared types, validation, constants (@textforge/shared)
+├── scripts/                  # Setup, version bump, and extension validation scripts
+├── CONTRIBUTING.md
+├── LICENSE                   # Apache-2.0
+├── PRIVACY.md
+└── SECURITY.md
 ```
 
-## 🤝 Contributing
+## Documentation
 
-Each module has its own development team and can be developed independently:
+- [Product Strategy & Roadmap](docs/strategy/product-strategy-and-roadmap.md)
+- [Setup Guide](docs/guides/setup.md)
+- [Command Reference](docs/guides/commands.md)
+- [Publishing Guide](docs/guides/publishing.md)
+- [Privacy Policy](PRIVACY.md)
+- [Security Policy](SECURITY.md)
 
-- **Core Team**: Engine, configuration, storage
-- **Extension Team**: Browser extension, content scripts
-- **UI Team**: Web app, popup interface
-- **Backend Team**: API, authentication, sync
-- **Analytics Team**: Usage tracking, insights
-- **Premium Team**: Monetization features
+## Contributing & License
 
-## 📊 Business Model
+Contributions are welcome—please read [CONTRIBUTING.md](CONTRIBUTING.md) first (note the Developer Certificate of Origin sign-off).
 
-### Target Markets
-- **Students**: Academic writing, research
-- **Professionals**: Email templates, reports
-- **Developers**: Code snippets, documentation
-- **Enterprises**: Standardized communications
-- **Content Creators**: Social media, blogs
-
-### Competitive Advantages
-- **Modular Architecture**: Faster feature development
-- **Configuration-Driven**: Easy market customization
-- **Premium Integration**: Built-in monetization
-- **Open Contribution**: Community-driven growth
-
-## 🔧 Technology Stack
-
-- **Frontend**: React, TypeScript, Tailwind CSS
-- **Backend**: Node.js, Express, PostgreSQL
-- **Extension**: Manifest V3, WebExtensions API
-- **Storage**: PostgreSQL, Chrome Storage API
-- **Auth**: OAuth 2.0, JWT
-- **Payment**: Stripe, PayPal
-- **Analytics**: Mixpanel, Google Analytics
-- **Deployment**: Docker, AWS/GCP/Azure
-
-## 📈 Roadmap
-
-### Phase 1: MVP (Weeks 1-4)
-- [x] Basic text expansion
-- [x] Simple snippet management (manager + popup)
-- [x] Browser extension
-- [x] Local storage
-
-### Phase 2: Premium Features (Weeks 5-8)
-- [~] Dynamic fields (placeholders + variables; advanced fields TBD)
-- [ ] Cloud sync
-- [ ] User authentication
-- [ ] Payment integration
-
-### Phase 3: Advanced Features (Weeks 9-12)
-- [ ] Rich text support
-- [ ] App integrations
-- [ ] Analytics dashboard
-- [ ] Team features
-
-### Phase 4: Scale & Monetize (Weeks 13+)
-- [ ] Enterprise features
-- [ ] API access
-- [ ] White-label solutions
-- [ ] Mobile apps
-
----
-
-**Ready to build the future of text automation? Let's get started! 🚀**
+Licensed under the [Apache License 2.0](LICENSE).

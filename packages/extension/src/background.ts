@@ -133,7 +133,9 @@ class BackgroundService {
                 shortcut: String(sn.shortcut),
                 content: String(sn.content),
                 description: sn.description || '',
-                tags: sn.tags || []
+                tags: Array.isArray(sn.tags) ? sn.tags : [],
+                folder: sn.folder || 'default',
+                favorite: Boolean(sn.favorite)
               });
               imported++;
             } catch (e:any) {
@@ -261,6 +263,7 @@ class BackgroundService {
       const msg: TabMessage = { type: 'DIRECT_INSERT_TEXT', payload: { text: resolvedText } };
       try {
         await chrome.tabs.sendMessage(tab.id, msg);
+        await this.storage.incrementUsage(snippet.id);
         this.flashBadge('OK', '#16a34a', 900);
       } catch {
         // Likely unsupported URL (chrome://) or content script not injected.
@@ -355,9 +358,20 @@ class BackgroundService {
   private async getStats(): Promise<any> {
     const snippets = await this.storage.getSnippets();
     const totalUsage = snippets.reduce((a, s: any) => a + (s.usageCount || 0), 0);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const dayStartMs = startOfDay.getTime();
+    const dailySnippetsUsed = snippets.filter(
+      (s: any) => typeof s.lastUsed === 'number' && s.lastUsed >= dayStartMs
+    ).length;
+    const estimatedSecondsPerExpansion = 15;
+    const timesSaved = totalUsage * estimatedSecondsPerExpansion;
     return {
       totalSnippets: snippets.length,
       totalUsage,
+      timesSaved,
+      dailyUsage: dailySnippetsUsed,
+      dailyTimeSaved: dailySnippetsUsed * estimatedSecondsPerExpansion,
       averageUsage: snippets.length ? +(totalUsage / snippets.length).toFixed(2) : 0,
       lastUpdated: Date.now()
     };

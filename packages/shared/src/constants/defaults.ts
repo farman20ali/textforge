@@ -11,10 +11,10 @@ export const APP_DESCRIPTION = 'Professional text expansion and automation tool'
 // Limits and constraints
 export const LIMITS = {
   FREE_TIER: {
-    SNIPPETS: 10,
-    CHARACTERS_PER_SNIPPET: 1000,
-    FOLDERS: 3,
-    TAGS_PER_SNIPPET: 5
+    SNIPPETS: -1, // unlimited local snippets
+    CHARACTERS_PER_SNIPPET: 100000,
+    FOLDERS: -1,
+    TAGS_PER_SNIPPET: 50
   },
   PRO_TIER: {
     SNIPPETS: -1, // unlimited
@@ -49,7 +49,7 @@ export const PRICING = {
     features: [
       'basic_expansion',
       'local_storage',
-      '10_snippets',
+      'unlimited_snippets',
       'basic_shortcuts'
     ]
   },

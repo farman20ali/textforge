@@ -12,8 +12,7 @@ module.exports = (env, argv) => {
       popup: './src/popup/popup.ts',
       options: './src/options/options.ts',
       manager: './src/manager/manager.js',
-      welcome: './src/welcome/welcome.js',
-      inject: './src/inject.ts'
+      welcome: './src/welcome/welcome.js'
     },
     
     module: {
@@ -48,7 +47,7 @@ module.exports = (env, argv) => {
     plugins: [
       new CopyPlugin({
         patterns: [
-          { from: 'public', to: '.' },
+          { from: 'public', to: '.', globOptions: { ignore: ['**/README.md'] } },
           { from: '../shared/config', to: 'config', noErrorOnMissing: true },
           { from: 'src/manager/manager.css', to: 'manager.css' }
         ],

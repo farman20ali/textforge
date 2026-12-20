@@ -2,6 +2,8 @@
 REM TextForge - Windows Setup Script
 REM Automated environment setup for Windows developers
 
+pushd "%~dp0\.."
+
 echo ========================================
 echo TextForge - Windows Setup
 echo ========================================

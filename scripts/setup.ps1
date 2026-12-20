@@ -8,7 +8,7 @@ Write-Host "TextForge - Windows Setup" -ForegroundColor Cyan
 Write-Host "================================" -ForegroundColor Cyan
 
 # Ensure we are in repo root
-$repoRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repoRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 Set-Location $repoRoot
 
 Write-Host "Installing dependencies (workspaces)..." -ForegroundColor Yellow

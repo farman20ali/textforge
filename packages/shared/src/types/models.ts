@@ -301,8 +301,8 @@ export type RequiredKeys<T, K extends keyof T> = T & Required<Pick<T, K>>;
 
 // Event emitter interface
 export interface EventEmitter {
-  on(event: string, listener: Function): void;
-  off(event: string, listener: Function): void;
+  on(event: string, listener: (...args: any[]) => void): void;
+  off(event: string, listener: (...args: any[]) => void): void;
   emit(event: string, ...args: any[]): void;
 }
 
