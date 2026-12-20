@@ -5,7 +5,21 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      dev-dependencies:
+        dependency-type: "development"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # ESLint v9/v10 requires migrating .eslintrc.cjs to flat config and upgrading @typescript-eslint/*
+      - dependency-name: "eslint"
+        versions: [">= 9.0.0"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    groups:
+      actions:
+        patterns:
+          - "*"

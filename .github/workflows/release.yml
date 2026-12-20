@@ -38,6 +38,11 @@ jobs:
           sha256sum *.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: 'packages/extension/releases/*.zip'
+
       - name: Generate release document
         run: node scripts/generate-release-doc.js "${{ github.ref_name }}"
 
@@ -54,11 +59,6 @@ jobs:
             git commit -m "docs(release): add release_doc_${{ github.ref_name }} [skip ci]"
             git push origin "$TARGET_BRANCH"
           fi
-
-      - name: Attest build provenance
-        uses: actions/attest-build-provenance@v4
-        with:
-          subject-path: 'packages/extension/releases/*.zip'
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

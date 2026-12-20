@@ -40,8 +40,10 @@ jobs:
       - name: Run unit tests
         run: npm test
 
-      - name: Validate extension bundle & manifest policy
-        run: npm run validate
+      - name: Validate and package extension
+        run: |
+          npm run validate
+          npm run package:extension
 
   gitleaks:
     if: github.event_name != 'schedule'
