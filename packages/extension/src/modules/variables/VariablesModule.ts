@@ -17,7 +17,8 @@ export class VariablesModule {
     const area = safeLocal();
     if (!area) return [];
     const res = await area.get(VAR_STORAGE_KEY);
-    return res[VAR_STORAGE_KEY] || [];
+    const list = res[VAR_STORAGE_KEY];
+    return Array.isArray(list) ? (list as StoredVariable[]) : [];
   }
 
   async upsert(name: string, value: string): Promise<StoredVariable> {

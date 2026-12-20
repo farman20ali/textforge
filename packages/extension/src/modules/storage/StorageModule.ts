@@ -80,7 +80,8 @@ export class StorageModule {
     const area = safeChromeStorageLocal();
     if (!area) return [];
     const result = await area.get(SNIPPETS_STORAGE_KEY);
-    return result[SNIPPETS_STORAGE_KEY] || [];
+    const list = result[SNIPPETS_STORAGE_KEY];
+    return Array.isArray(list) ? (list as StoredSnippet[]) : [];
   }
 
   async createSnippet(input: CreateSnippetInput): Promise<StoredSnippet> {

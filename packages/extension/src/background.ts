@@ -390,7 +390,7 @@ class BackgroundService {
 
   private async getConfig(): Promise<ExtensionConfig> {
     const result = await chrome.storage.local.get(this.CONFIG_KEY);
-    if (result[this.CONFIG_KEY]) return result[this.CONFIG_KEY];
+    if (result[this.CONFIG_KEY]) return result[this.CONFIG_KEY] as ExtensionConfig;
     return {
       modules: {
         textExpansion: { enabled: true, triggerMode: 'space', caseSensitive: false },

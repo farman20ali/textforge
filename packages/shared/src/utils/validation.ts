@@ -69,7 +69,7 @@ export const SubscriptionSchema = z.object({
   endDate: z.date().optional(),
   trialEndDate: z.date().optional(),
   features: z.array(z.string()),
-  limits: z.record(z.number()),
+  limits: z.record(z.string(), z.number()),
 });
 
 // Team validation
