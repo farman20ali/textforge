@@ -21,6 +21,14 @@ body {
     overflow: hidden;
 }
 
+.hidden {
+    display: none !important;
+}
+
+.hint-flush {
+    margin-top: 0;
+}
+
 .header {
     background: linear-gradient(135deg, #4f46e5, #6366f1);
     color: #ffffff;

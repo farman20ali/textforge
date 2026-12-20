@@ -27,6 +27,7 @@ function normalizeOriginInput(raw: string): string | null {
 class OptionsManager {
   private config: any = {};
   private sitePermissions = new SitePermissionsModule();
+  private statusTimer: any = null;
 
   constructor() {
     this.init();
@@ -382,12 +383,12 @@ class OptionsManager {
     const statusElement = document.getElementById('status');
     if (!statusElement) return;
 
+    clearTimeout(this.statusTimer);
     statusElement.textContent = message;
     statusElement.className = `status ${type}`;
-    statusElement.style.display = 'block';
 
-    setTimeout(() => {
-      statusElement.style.display = 'none';
+    this.statusTimer = setTimeout(() => {
+      statusElement.classList.add('hidden');
     }, 3000);
   }
 }

@@ -12,6 +12,10 @@ body {
     background: #f8fafc;
 }
 
+.hidden {
+    display: none !important;
+}
+
 .header {
     background: linear-gradient(135deg, #4f46e5, #6366f1);
     color: #ffffff;
@@ -269,6 +273,8 @@ body {
     -webkit-line-clamp: 2;
     line-clamp: 2;
     -webkit-box-orient: vertical;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .snippet-tags {

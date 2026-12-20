@@ -19,6 +19,7 @@ class SnippetManager {
     this.editingId = null;
     this.isSavingSnippet = false;
     this.pendingEditId = null;
+    this.pendingCreate = false;
     this.init();
   }
 
@@ -33,6 +34,9 @@ class SnippetManager {
       try {
         await this.editSnippet(id);
       } catch {}
+    } else if (this.pendingCreate) {
+      this.pendingCreate = false;
+      this.showCreateModal();
     }
     await this.loadStats();
     await this.loadVariables();
@@ -57,13 +61,14 @@ class SnippetManager {
       const query = params.get('q') || '';
       const editId = params.get('edit') || params.get('editId') || '';
       if (editId) this.pendingEditId = editId;
+      if (params.get('create') === '1') this.pendingCreate = true;
       if (!shouldFocus && !query) return;
 
       const searchInput = document.getElementById('search-input');
       if (!searchInput) return;
       if (query) {
         searchInput.value = query;
-        this.handleSearch({ target: searchInput });
+        this.handleSearch();
       }
       if (shouldFocus) searchInput.focus();
     } catch {}
@@ -193,13 +198,13 @@ class SnippetManager {
     if (onVariablesTab) return;
 
     if (this.filteredSnippets.length === 0) {
-      grid.style.display = 'none';
-      emptyState.style.display = 'flex';
+      grid.classList.add('hidden');
+      emptyState.classList.remove('hidden');
       return;
     }
 
-    grid.style.display = 'grid';
-    emptyState.style.display = 'none';
+    grid.classList.remove('hidden');
+    emptyState.classList.add('hidden');
 
     grid.innerHTML = this.filteredSnippets
       .map((snippet) => {
@@ -323,24 +328,41 @@ class SnippetManager {
     return content.substring(0, 120) + '...';
   }
 
+  setFolderSelectValue(folder) {
+    const select = document.getElementById('snippet-folder');
+    if (!select) return;
+    const target = folder || 'default';
+    const hasOption = Array.from(select.options).some((opt) => opt.value === target);
+    if (!hasOption) {
+      const opt = document.createElement('option');
+      opt.value = target;
+      opt.textContent = target;
+      select.appendChild(opt);
+    }
+    select.value = target;
+  }
+
   showCreateModal() {
     this.editingId = null;
     document.getElementById('modal-title').textContent = 'Create New Snippet';
     document.getElementById('snippet-form').reset();
+    this.setFolderSelectValue('default');
     const sc = document.getElementById('snippet-shortcut');
     sc.classList.remove('field-error');
     this.removeFieldErrorMsg(sc);
-    document.getElementById('snippet-modal').style.display = 'flex';
+    document.getElementById('snippet-modal').classList.remove('hidden');
     this.validatePlaceholdersLive();
     const panel = document.getElementById('preview-panel');
     if (panel) {
-      panel.style.display = 'none';
+      panel.classList.add('hidden');
       panel.textContent = '';
     }
   }
 
   hideModal() {
-    document.getElementById('snippet-modal').style.display = 'none';
+    this.editingId = null;
+    document.getElementById('snippet-modal').classList.add('hidden');
+    document.getElementById('var-autocomplete')?.classList.add('hidden');
   }
 
   async handleSubmit(event) {
@@ -396,12 +418,12 @@ class SnippetManager {
       }
 
       if (response.success) {
+        const wasEditing = Boolean(this.editingId);
+        this.hideModal();
         this.showToast(
-          this.editingId ? 'Snippet updated!' : 'Snippet created successfully!',
+          wasEditing ? 'Snippet updated!' : 'Snippet created successfully!',
           'success'
         );
-        this.hideModal();
-        this.editingId = null;
         await this.loadSnippets();
         await this.loadStats();
         this.renderSnippets();
@@ -456,14 +478,14 @@ class SnippetManager {
     document.getElementById('snippet-content').value = snippet.content;
     document.getElementById('snippet-description').value = snippet.description || '';
     document.getElementById('snippet-tags').value = (snippet.tags || []).join(', ');
-    document.getElementById('snippet-folder').value = snippet.folder || 'default';
+    this.setFolderSelectValue(snippet.folder || 'default');
 
     this.editingId = id;
-    document.getElementById('snippet-modal').style.display = 'flex';
+    document.getElementById('snippet-modal').classList.remove('hidden');
     this.validatePlaceholdersLive();
 
     const panel = document.getElementById('preview-panel');
-    if (panel && panel.style.display !== 'none') {
+    if (panel && !panel.classList.contains('hidden')) {
       try {
         const raw = document.getElementById('snippet-content')?.value || '';
         const res = await chrome.runtime.sendMessage({
@@ -491,7 +513,7 @@ class SnippetManager {
       .sort((a, b) => a.name.localeCompare(b.name));
 
     if (vars.length === 0) {
-      listEl.innerHTML = '<div style="font-size:0.8rem;color:#64748b;">No variables</div>';
+      listEl.innerHTML = '<div class="var-empty-inline">No variables</div>';
       return;
     }
 
@@ -502,7 +524,7 @@ class SnippetManager {
         return `
           <div class="variable-item" data-name="${safeName}">
             <span class="var-label" title="${safeValue}">${safeName}</span>
-            <div style="display:flex;gap:0.35rem;">
+            <div class="var-item-actions">
               <button type="button" class="var-insert" data-name="${safeName}" title="Insert">➕</button>
               <button type="button" class="var-delete" data-name="${safeName}" title="Delete">✕</button>
             </div>
@@ -586,11 +608,19 @@ class SnippetManager {
 
       try {
         const text = await file.text();
-        const data = JSON.parse(text);
+        const parsed = JSON.parse(text);
+        const list = Array.isArray(parsed)
+          ? parsed
+          : Array.isArray(parsed?.snippets)
+            ? parsed.snippets
+            : null;
+        if (!list) {
+          throw new Error('Expected JSON array of snippets');
+        }
 
         const response = await chrome.runtime.sendMessage({
           type: 'IMPORT_SNIPPETS',
-          payload: data,
+          payload: list,
         });
 
         if (response?.success) {
@@ -647,7 +677,7 @@ class SnippetManager {
     const textarea = document.getElementById('snippet-content');
     if (!panel || !textarea) return;
     const raw = textarea.value;
-    panel.style.display = 'block';
+    panel.classList.remove('hidden');
     panel.textContent = 'Resolving...';
     try {
       const res = await chrome.runtime.sendMessage({
@@ -665,11 +695,11 @@ class SnippetManager {
   }
 
   showLoading() {
-    document.getElementById('loading').style.display = 'flex';
+    document.getElementById('loading')?.classList.remove('hidden');
   }
 
   hideLoading() {
-    document.getElementById('loading').style.display = 'none';
+    document.getElementById('loading')?.classList.add('hidden');
   }
 
   showToast(message, type = 'success') {
@@ -723,17 +753,14 @@ document.addEventListener('DOMContentLoaded', () => {
   let suppressSnippetSubmit = false;
 
   const textarea = document.getElementById('snippet-content');
-  const acBox = document.createElement('div');
-  acBox.id = 'var-autocomplete';
-  acBox.style.cssText =
-    'position:absolute;z-index:99999;background:#fff;border:1px solid #cbd5e1;border-radius:6px;box-shadow:0 4px 12px rgba(15,23,42,.15);font-size:13px;display:none;max-height:180px;overflow:auto;';
-  document.body.appendChild(acBox);
+  const acBox = document.getElementById('var-autocomplete');
 
   function hideAC() {
-    acBox.style.display = 'none';
+    acBox?.classList.add('hidden');
   }
 
-  function showAC(items, rect) {
+  function showAC(items) {
+    if (!acBox) return;
     if (!items.length) {
       hideAC();
       return;
@@ -742,35 +769,33 @@ document.addEventListener('DOMContentLoaded', () => {
     items.forEach((name) => {
       const item = document.createElement('div');
       item.className = 'ac-item';
-      item.style.cssText = 'padding:6px 10px;cursor:pointer;';
       item.setAttribute('data-name', name);
       item.textContent = name;
       acBox.appendChild(item);
     });
-    acBox.style.left = rect.left + window.scrollX + 'px';
-    acBox.style.top = rect.bottom + window.scrollY + 'px';
-    acBox.style.minWidth = rect.width + 'px';
-    acBox.style.display = 'block';
+    acBox.classList.remove('hidden');
   }
 
-  acBox.addEventListener('mousedown', (e) => {
-    const item = e.target?.closest?.('.ac-item');
-    if (!item || !textarea) return;
-    e.preventDefault();
-    const name = item.getAttribute('data-name');
-    const start = textarea.selectionStart || 0;
-    const before = textarea.value.slice(0, start);
-    const match = /{{var:[^{}]*$/.exec(before);
-    if (match) {
-      const newBefore = before.slice(0, match.index) + '{{var:' + name + '}}';
-      const after = textarea.value.slice(start);
-      textarea.value = newBefore + after;
-      const caret = newBefore.length;
-      textarea.setSelectionRange(caret, caret);
-      textarea.dispatchEvent(new Event('input', { bubbles: true }));
-      hideAC();
-    }
-  });
+  if (acBox) {
+    acBox.addEventListener('mousedown', (e) => {
+      const item = e.target?.closest?.('.ac-item');
+      if (!item || !textarea) return;
+      e.preventDefault();
+      const name = item.getAttribute('data-name');
+      const start = textarea.selectionStart || 0;
+      const before = textarea.value.slice(0, start);
+      const match = /{{var:[^{}]*$/.exec(before);
+      if (match) {
+        const newBefore = before.slice(0, match.index) + '{{var:' + name + '}}';
+        const after = textarea.value.slice(start);
+        textarea.value = newBefore + after;
+        const caret = newBefore.length;
+        textarea.setSelectionRange(caret, caret);
+        textarea.dispatchEvent(new Event('input', { bubbles: true }));
+        hideAC();
+      }
+    });
+  }
 
   if (textarea) {
     textarea.addEventListener('input', () => {
@@ -786,10 +811,10 @@ document.addEventListener('DOMContentLoaded', () => {
         .map((v) => v.name)
         .filter((n) => n.toLowerCase().includes(typed))
         .slice(0, 25);
-      showAC(vars, textarea.getBoundingClientRect());
+      showAC(vars);
     });
     textarea.addEventListener('keydown', (e) => {
-      if (acBox.style.display !== 'none' && e.key === 'Escape') hideAC();
+      if (acBox && !acBox.classList.contains('hidden') && e.key === 'Escape') hideAC();
     });
     textarea.addEventListener('blur', () => setTimeout(hideAC, 150));
   }
@@ -800,17 +825,15 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!textarea) return;
 
       if (e.target.classList.contains('ph-guide-toggle')) {
-        const guide = document.getElementById('placeholder-guide');
-        if (guide) guide.style.display = guide.style.display === 'none' ? 'block' : 'none';
+        document.getElementById('placeholder-guide')?.classList.toggle('hidden');
         return;
       }
       if (e.target.classList.contains('ph-var')) {
         const picker = document.getElementById('variable-picker');
         if (picker) {
-          const opening = picker.style.display === 'none';
-          const guide = document.getElementById('placeholder-guide');
-          if (guide && guide.style.display === 'none') guide.style.display = 'block';
-          picker.style.display = opening ? 'block' : 'none';
+          const opening = picker.classList.contains('hidden');
+          document.getElementById('placeholder-guide')?.classList.remove('hidden');
+          picker.classList.toggle('hidden', !opening);
           manager.loadVariables();
         }
         return;
@@ -821,7 +844,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       if (e.target.classList.contains('ph-config')) {
-        const path = prompt('Config path (e.g., modules.textExpansion.enabled):');
+        const path = prompt('Config path (e.g., modules.textExpansion.triggerMode):');
         if (path) insertAtCursor(textarea, `{{config:${path}}}`);
         return;
       }
@@ -835,7 +858,7 @@ document.addEventListener('DOMContentLoaded', () => {
       ) {
         const hint = document.getElementById('placeholder-hint');
         if (hint) {
-          hint.style.display = 'block';
+          hint.classList.remove('hidden');
           if (token === '{{date}}') {
             hint.textContent = 'Default {{date}} => YYYY-MM-DD. Custom: {{date:DD/MM/YYYY}}';
           } else if (token === '{{time}}') {
@@ -876,16 +899,16 @@ document.addEventListener('DOMContentLoaded', () => {
         tabSnippets.setAttribute('aria-selected', 'true');
         tabVariables.classList.remove('active');
         tabVariables.setAttribute('aria-selected', 'false');
-        variablesPanel.style.display = 'none';
+        variablesPanel.classList.add('hidden');
         manager.renderSnippets();
       } else {
         tabVariables.classList.add('active');
         tabVariables.setAttribute('aria-selected', 'true');
         tabSnippets.classList.remove('active');
         tabSnippets.setAttribute('aria-selected', 'false');
-        snippetGrid.style.display = 'none';
-        document.getElementById('empty-state').style.display = 'none';
-        variablesPanel.style.display = '';
+        snippetGrid.classList.add('hidden');
+        document.getElementById('empty-state').classList.add('hidden');
+        variablesPanel.classList.remove('hidden');
         loadAllVariables().then(() => renderVariablesTable());
       }
     };
@@ -922,7 +945,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!variablesTbody) return;
     const vars = filteredVariables();
     variablesTbody.innerHTML = '';
-    variablesEmpty.style.display = vars.length ? 'none' : '';
+    variablesEmpty?.classList.toggle('hidden', vars.length > 0);
 
     vars.forEach((variable) => {
       const tr = document.createElement('tr');
@@ -1209,7 +1232,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   async function runLivePreview(force = false) {
     if (!contentInput || !previewPanel) return;
-    if (previewPanel.style.display === 'none' && !force) return;
+    if (previewPanel.classList.contains('hidden') && !force) return;
     const raw = contentInput.value;
     previewPanel.textContent = 'Resolving...';
     try {
@@ -1233,17 +1256,23 @@ document.addEventListener('DOMContentLoaded', () => {
   if (previewBtn) {
     previewBtn.addEventListener('click', () => {
       if (!previewPanel) return;
-      previewPanel.style.display = 'block';
+      previewPanel.classList.remove('hidden');
       manager.validatePlaceholdersLive();
       runLivePreview(true);
     });
   }
 
   chrome.runtime.onMessage.addListener((msg) => {
-    if (msg?.type === 'VARIABLES_UPDATED') {
+    if (msg?.type === 'SNIPPETS_UPDATED') {
+      manager.loadSnippets().then(() => {
+        manager.loadStats();
+        manager.renderSnippets();
+        manager.renderTags();
+        manager.updateCounts();
+      });
+    } else if (msg?.type === 'VARIABLES_UPDATED') {
       manager.loadVariables();
-      const panel = document.getElementById('variables-panel');
-      if (panel && panel.style.display !== 'none') {
+      if (variablesPanel && !variablesPanel.classList.contains('hidden')) {
         loadAllVariables().then(() => renderVariablesTable());
       }
     }

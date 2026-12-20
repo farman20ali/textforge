@@ -192,13 +192,13 @@ class BackgroundService {
       case 'UPSERT_VARIABLE': {
         if (!payload?.name) throw new Error('Missing variable name');
         const v = await this.variables.upsert(payload.name, payload.value || '');
-        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(() => {});
+        this.broadcastUpdate('VARIABLES_UPDATED');
         return { success: true, data: v };
       }
       case 'DELETE_VARIABLE': {
         if (!payload?.name) throw new Error('Missing variable name');
         const removed = await this.variables.delete(payload.name);
-        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(() => {});
+        this.broadcastUpdate('VARIABLES_UPDATED');
         return { success: true, data: { removed } };
       }
       case 'SYNC_NOW': {
@@ -252,8 +252,8 @@ class BackgroundService {
         await chrome.storage.local.clear();
         await this.ensureDefaultSnippets();
         this.notifySnippetsUpdated();
-        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(() => {});
-        chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }).catch(() => {});
+        this.broadcastUpdate('VARIABLES_UPDATED');
+        this.broadcastUpdate('CONFIG_UPDATED');
         await this.refreshBadgeFromConfig();
         return { success: true };
       }
@@ -262,8 +262,19 @@ class BackgroundService {
     }
   }
 
+  private broadcastUpdate(type: 'SNIPPETS_UPDATED' | 'CONFIG_UPDATED' | 'VARIABLES_UPDATED') {
+    chrome.runtime.sendMessage({ type }).catch(() => {});
+    chrome.tabs?.query({}, (tabs) => {
+      for (const tab of tabs || []) {
+        if (tab.id != null) {
+          chrome.tabs.sendMessage(tab.id, { type }).catch(() => {});
+        }
+      }
+    });
+  }
+
   private notifySnippetsUpdated() {
-    chrome.runtime.sendMessage({ type: 'SNIPPETS_UPDATED' }).catch(() => {});
+    this.broadcastUpdate('SNIPPETS_UPDATED');
   }
 
   private async handleCommand(command: string): Promise<void> {
@@ -403,7 +414,7 @@ class BackgroundService {
 
   private async saveConfig(config: ExtensionConfig): Promise<void> {
     await chrome.storage.local.set({ [this.CONFIG_KEY]: config });
-    chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }).catch(() => {});
+    this.broadcastUpdate('CONFIG_UPDATED');
   }
 
   private async toggleExpansion(): Promise<void> {

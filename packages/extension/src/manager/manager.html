@@ -99,14 +99,14 @@
             <main class="content-area">
                 <div class="snippet-grid" id="snippet-grid"></div>
 
-                <div class="empty-state" id="empty-state" style="display: none;">
+                <div class="empty-state hidden" id="empty-state">
                     <div class="empty-icon">📝</div>
                     <h2>No snippets found</h2>
                     <p>Create a snippet to start expanding shortcuts anywhere.</p>
                     <button type="button" class="btn btn-primary" id="create-first-snippet">Create First Snippet</button>
                 </div>
 
-                <div id="variables-panel" style="display:none;">
+                <div id="variables-panel" class="hidden">
                     <div class="variables-header">
                         <div class="variables-controls">
                             <input type="text" id="variables-search" placeholder="Search variables..." class="var-manage-search" aria-label="Search variables" />
@@ -120,18 +120,18 @@
                     <div class="variables-table-wrapper">
                         <table class="variables-table" id="variables-table">
                             <thead>
-                                <tr><th style="width:30%">Name</th><th style="width:52%">Value</th><th style="width:18%">Actions</th></tr>
+                                <tr><th class="col-name">Name</th><th class="col-value">Value</th><th class="col-actions">Actions</th></tr>
                             </thead>
                             <tbody id="variables-tbody"></tbody>
                         </table>
-                        <div id="variables-empty" class="variables-empty" style="display:none;">No variables defined yet.</div>
+                        <div id="variables-empty" class="variables-empty hidden">No variables defined yet.</div>
                     </div>
                 </div>
             </main>
         </div>
     </div>
 
-    <div id="snippet-modal" class="modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div id="snippet-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div class="modal-content">
             <div class="modal-header">
                 <h2 id="modal-title">Create New Snippet</h2>
@@ -147,7 +147,10 @@
 
                     <div class="form-group">
                         <label for="snippet-content">Content*</label>
-                        <textarea id="snippet-content" required placeholder="Your snippet content..."></textarea>
+                        <div class="textarea-wrap">
+                            <textarea id="snippet-content" required placeholder="Your snippet content..."></textarea>
+                            <div id="var-autocomplete" class="var-autocomplete hidden"></div>
+                        </div>
                         <div class="placeholder-toolbar" id="placeholder-toolbar">
                             <button type="button" class="ph-btn" data-ph="{{date}}" title="Insert current date">Date</button>
                             <button type="button" class="ph-btn" data-ph="{{time}}" title="Insert current time">Time</button>
@@ -158,8 +161,8 @@
                             <button type="button" class="ph-btn ph-config" title="Insert config path">Config</button>
                             <button type="button" class="ph-btn ph-guide-toggle" title="Show placeholder guide">?</button>
                         </div>
-                        <div class="placeholder-guide" id="placeholder-guide" style="display:none;">
-                            <div id="placeholder-hint" class="placeholder-hint" style="display:none;"></div>
+                        <div class="placeholder-guide hidden" id="placeholder-guide">
+                            <div id="placeholder-hint" class="placeholder-hint hidden"></div>
                             <strong>Placeholders:</strong>
                             <ul>
                                 <li><code>{{date}}</code> YYYY-MM-DD (custom: <code>{{date:DD/MM/YYYY}}</code>)</li>
@@ -179,7 +182,7 @@
                                     <button type="button" class="ph-btn ph-format" data-ph="{{datetime:YYYY-MM-DD HH:mm}}">DateTime</button>
                                 </div>
                             </div>
-                            <div class="variable-picker" id="variable-picker" style="display:none;">
+                            <div class="variable-picker hidden" id="variable-picker">
                                 <input type="text" id="variable-search" placeholder="Search variables..." class="var-search" />
                                 <div class="variable-list" id="variable-list"></div>
                                 <div class="var-actions">
@@ -216,13 +219,13 @@
                         <button type="button" class="btn btn-secondary" id="preview-btn">Preview</button>
                         <button type="submit" class="btn btn-primary" id="save-btn">Save Snippet</button>
                     </div>
-                    <div id="preview-panel" class="preview-panel" style="display:none;"></div>
+                    <div id="preview-panel" class="preview-panel hidden"></div>
                 </form>
             </div>
         </div>
     </div>
 
-    <div id="loading" class="loading" style="display: none;">
+    <div id="loading" class="loading hidden">
         <div class="spinner" aria-hidden="true"></div>
         <p>Loading snippets...</p>
     </div>

@@ -48,7 +48,7 @@ class PopupManager {
       if (!origin) {
         banner.className = 'site-banner unsupported';
         textEl.textContent = 'Auto-expansion unavailable on browser pages';
-        btn.style.display = 'none';
+        btn.classList.add('hidden');
         return;
       }
 
@@ -59,16 +59,16 @@ class PopupManager {
       if (granted) {
         banner.className = 'site-banner granted';
         textEl.textContent = `Enabled on ${this.activeHostname}`;
-        btn.style.display = 'none';
+        btn.classList.add('hidden');
       } else {
         banner.className = 'site-banner';
         textEl.textContent = `Site access not granted for ${this.activeHostname}`;
-        btn.style.display = 'inline-block';
+        btn.classList.remove('hidden');
       }
     } catch {
       banner.className = 'site-banner unsupported';
       textEl.textContent = 'Manage site permissions in Settings';
-      btn.style.display = 'none';
+      btn.classList.add('hidden');
     }
   }
 
@@ -116,7 +116,7 @@ class PopupManager {
     document.getElementById('statusToggle')?.addEventListener('click', this.toggleStatus.bind(this));
     document.getElementById('enableSiteBtn')?.addEventListener('click', this.enableCurrentSite.bind(this));
     document.getElementById('searchBox')?.addEventListener('input', this.handleSearch.bind(this));
-    document.getElementById('createBtn')?.addEventListener('click', () => this.openManager());
+    document.getElementById('createBtn')?.addEventListener('click', () => this.openManager({ create: '1' }));
     document.getElementById('manageBtn')?.addEventListener('click', () => this.openManager());
     document.getElementById('settingsBtn')?.addEventListener('click', this.openSettings.bind(this));
   }
@@ -187,7 +187,13 @@ class PopupManager {
     container.querySelectorAll('.snippet-item').forEach((item, index) => {
       item.addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('.snippet-actions')) return;
-        this.insertSnippet(visible[index]);
+        void this.insertSnippet(visible[index]);
+      });
+      item.addEventListener('keydown', (e) => {
+        if ((e as KeyboardEvent).key === 'Enter' && e.target === item) {
+          e.preventDefault();
+          void this.insertSnippet(visible[index]);
+        }
       });
     });
 
@@ -253,7 +259,7 @@ class PopupManager {
             try {
               window.close();
             } catch {}
-          }, 400);
+          }, 350);
         } else if (el.isConnected) {
           el.textContent = 'Err';
           el.classList.add('btn-error');
@@ -284,9 +290,9 @@ class PopupManager {
           chrome.tabs.sendMessage(
             tabId,
             { type: 'DIRECT_INSERT_TEXT', payload: { text } },
-            () => {
+            (response) => {
               if (chrome.runtime.lastError) return resolve(false);
-              resolve(true);
+              resolve(response?.success !== false);
             }
           );
         } catch {
@@ -296,7 +302,6 @@ class PopupManager {
 
     if (await attempt()) return true;
 
-    // Fallback via activeTab + scripting when content script is not yet injected on this domain
     try {
       await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: ['content.css'] });
       await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] });
@@ -371,18 +376,19 @@ class PopupManager {
     }
   }
 
-  private async openManager(params?: { search?: string; q?: string; edit?: string }) {
+  private async openManager(params?: { search?: string; q?: string; edit?: string; create?: string }) {
     const baseUrl = chrome.runtime.getURL('manager.html');
     const url = new URL(baseUrl);
     if (params?.search) url.searchParams.set('search', params.search);
     if (params?.q) url.searchParams.set('q', params.q);
     if (params?.edit) url.searchParams.set('edit', params.edit);
-    chrome.tabs.create({ url: url.toString() });
+    if (params?.create) url.searchParams.set('create', params.create);
+    await chrome.tabs.create({ url: url.toString() });
     window.close();
   }
 
   private async openSettings() {
-    chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
+    await chrome.tabs.create({ url: chrome.runtime.getURL('options.html') });
     window.close();
   }
 

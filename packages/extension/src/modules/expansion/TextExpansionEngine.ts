@@ -1,4 +1,9 @@
 import { PlaceholderResolver } from '../placeholders/PlaceholderResolver';
+import {
+  deleteCharsBeforeCaret,
+  getTextBeforeCaret,
+  insertMultilineTextAtRange,
+} from './contentEditableHelper';
 
 export type TriggerMode = 'space' | 'tab' | 'enter' | 'ctrlSpace' | 'immediate';
 
@@ -18,6 +23,7 @@ export class TextExpansionEngine {
   private domainAllowed = true;
   private caseSensitive = false;
   private triggerMode: TriggerMode = 'space';
+  private config: any = undefined;
 
   setDomainAllowed(value: boolean) {
     this.domainAllowed = value;
@@ -29,6 +35,10 @@ export class TextExpansionEngine {
 
   setTriggerMode(mode: TriggerMode) {
     this.triggerMode = mode || 'space';
+  }
+
+  setConfig(config: any) {
+    this.config = config;
   }
 
   setPersistentVariables(vars: { name: string; value: string }[]) {
@@ -135,7 +145,7 @@ export class TextExpansionEngine {
     const startIdx = Math.max(0, safeCursor - shortcutLength);
     const beforeShortcut = target.value.slice(0, startIdx);
     const afterCursor = target.value.slice(safeCursor);
-    const resolved = this.placeholderResolver.resolve(snippet.content, {});
+    const resolved = this.placeholderResolver.resolve(snippet.content, { config: this.config });
     const finalText = resolved.text;
     target.value = beforeShortcut + finalText + afterCursor;
     try {
@@ -157,12 +167,9 @@ export class TextExpansionEngine {
     const selection = document.getSelection();
     if (!selection || selection.rangeCount === 0) return null;
     const range = selection.getRangeAt(0);
-    const preCaretRange = range.cloneRange();
-    preCaretRange.selectNodeContents(el);
-    preCaretRange.setEnd(range.endContainer, range.endOffset);
     let textBeforeCursor = '';
     try {
-      textBeforeCursor = preCaretRange.toString();
+      textBeforeCursor = getTextBeforeCaret(el, range);
     } catch {
       return null;
     }
@@ -186,37 +193,9 @@ export class TextExpansionEngine {
     try {
       const selection = document.getSelection();
       if (!selection) return;
-      const range = caretRange.cloneRange();
-      if (range.endContainer.nodeType !== Node.TEXT_NODE) {
-        const txt = document.createTextNode('');
-        range.insertNode(txt);
-        range.setStart(txt, 0);
-        range.setEnd(txt, 0);
-      }
-      const endNode = range.endContainer as Text;
-      const endOffset = range.endOffset;
-      const existingText = endNode.data;
-      const startOffset = Math.max(0, endOffset - shortcut.length);
-      const segment = existingText.slice(startOffset, endOffset);
-      if (segment.toLowerCase() !== shortcut.toLowerCase()) {
-        const wsIndex = existingText.lastIndexOf(' ', endOffset - 1);
-        const fallbackStart = wsIndex === -1 ? 0 : wsIndex + 1;
-        range.setStart(endNode, fallbackStart);
-      } else {
-        range.setStart(endNode, startOffset);
-      }
-      range.deleteContents();
-      const resolved = this.placeholderResolver.resolve(snippet.content, {});
-      const node = document.createTextNode(resolved.text);
-      range.insertNode(node);
-      if (typeof resolved.cursorIndex === 'number') {
-        range.setStart(node, Math.min(resolved.cursorIndex, node.data.length));
-        range.collapse(true);
-      } else {
-        range.collapse(false);
-      }
-      selection.removeAllRanges();
-      selection.addRange(range);
+      const insertionRange = deleteCharsBeforeCaret(root, caretRange, shortcut.length);
+      const resolved = this.placeholderResolver.resolve(snippet.content, { config: this.config });
+      insertMultilineTextAtRange(selection, insertionRange, resolved.text, resolved.cursorIndex);
       root.dispatchEvent(new InputEvent('input', { bubbles: true }));
     } catch {
       // swallow errors to avoid breaking host page

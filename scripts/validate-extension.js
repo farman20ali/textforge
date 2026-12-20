@@ -88,6 +88,24 @@ try {
     console.log("  ✅ Zero-network CSP enforced (connect-src 'none')");
   }
 
+  if (!csp.includes("style-src 'self'")) {
+    console.log("  ❌ extension_pages CSP must enforce style-src 'self'");
+    allValid = false;
+  } else {
+    console.log("  ✅ Strict style-src 'self' enforced");
+  }
+
+  // Ensure shipped HTML extension pages do not contain inline style attributes
+  const htmlPages = ['popup.html', 'options.html', 'manager.html', 'welcome.html'];
+  for (const page of htmlPages) {
+    const html = fs.readFileSync(path.join(distPath, page), 'utf8');
+    if (/\sstyle\s*=/i.test(html)) {
+      console.log(`  ❌ ${page} contains an inline style attribute (blocked by CSP)`);
+      allValid = false;
+    }
+  }
+  console.log('  ✅ No inline style attributes in extension HTML pages');
+
   if (manifest.storage && manifest.storage.managed_schema) {
     console.log('  ❌ Found problematic managed_schema reference');
     allValid = false;

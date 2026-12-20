@@ -14,6 +14,10 @@ body {
     overflow: hidden;
 }
 
+.hidden {
+    display: none !important;
+}
+
 .app-container {
     display: flex;
     flex-direction: column;
@@ -510,6 +514,18 @@ body {
     font-size: 0.8rem;
 }
 
+.col-name {
+    width: 30%;
+}
+
+.col-value {
+    width: 52%;
+}
+
+.col-actions {
+    width: 18%;
+}
+
 .variables-table tr:last-child td {
     border-bottom: none;
 }
@@ -644,6 +660,57 @@ body {
 .form-group textarea {
     height: 120px;
     resize: vertical;
+}
+
+.textarea-wrap {
+    position: relative;
+}
+
+.var-autocomplete {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 100%;
+    z-index: 30;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+    font-size: 0.82rem;
+    max-height: 180px;
+    overflow-y: auto;
+    margin-top: 2px;
+}
+
+.ac-item {
+    padding: 0.45rem 0.7rem;
+    cursor: pointer;
+    color: #1e293b;
+}
+
+.ac-item:hover {
+    background: #eef2ff;
+    color: #4338ca;
+}
+
+.placeholder-hint {
+    background: #eef2ff;
+    color: #3730a3;
+    border: 1px solid #c7d2fe;
+    border-radius: 6px;
+    padding: 0.45rem 0.6rem;
+    margin-bottom: 0.5rem;
+    font-size: 0.78rem;
+}
+
+.var-empty-inline {
+    font-size: 0.8rem;
+    color: #64748b;
+}
+
+.var-item-actions {
+    display: flex;
+    gap: 0.35rem;
 }
 
 .form-group small {

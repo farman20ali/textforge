@@ -4,6 +4,7 @@
  */
 
 import { TextExpansionEngine, TriggerMode } from './modules/expansion/TextExpansionEngine';
+import { insertMultilineTextAtRange } from './modules/expansion/contentEditableHelper';
 import { StorageModule } from './modules/storage/StorageModule';
 import { VariablesModule } from './modules/variables/VariablesModule';
 
@@ -36,7 +37,44 @@ class TextExpansionModular {
   private reloadTimer: any = null;
 
   constructor() {
+    this.attachMessageListener();
     this.init();
+  }
+
+  private attachMessageListener() {
+    try {
+      if (typeof chrome !== 'undefined' && chrome?.runtime?.onMessage) {
+        chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+          if (msg.type === 'SNIPPETS_UPDATED' || msg.type === 'VARIABLES_UPDATED') {
+            this.debouncedReloadSnippets();
+          } else if (msg.type === 'CONFIG_UPDATED') {
+            this.loadConfig().then(() => this.applyDomainGate());
+          } else if (msg.type === 'DIRECT_INSERT_TEXT') {
+            const ok = this.insertResolvedText(msg.payload?.text || '');
+            sendResponse?.({ success: ok });
+          } else if (msg.type === 'INSERT_SNIPPET') {
+            const sn = msg.payload?.snippet;
+            if (sn?.content) {
+              try {
+                chrome.runtime.sendMessage(
+                  { type: 'RESOLVE_CONTENT', payload: { content: sn.content } },
+                  (resp) => {
+                    if (resp?.success) {
+                      const ok = this.insertResolvedText(resp.data.text);
+                      if (ok && sn.id) {
+                        this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
+                      }
+                    }
+                  }
+                );
+              } catch {}
+            }
+          }
+        });
+      }
+    } catch (err) {
+      console.warn('[TextForge] Failed to attach runtime message listener', err);
+    }
   }
 
   private async init() {
@@ -61,6 +99,7 @@ class TextExpansionModular {
       const resp = await chrome.runtime.sendMessage({ type: 'GET_CONFIG' });
       if (resp?.success) {
         this.config = resp.data;
+        this.engine.setConfig(this.config);
         this.triggerMode = (this.config?.modules?.textExpansion?.triggerMode || 'space') as TriggerMode;
         this.engine.setTriggerMode(this.triggerMode);
         const enabled = this.config?.modules?.textExpansion?.enabled;
@@ -93,12 +132,20 @@ class TextExpansionModular {
   }
 
   private bindEvents() {
-    document.addEventListener('compositionstart', () => {
-      this.isComposing = true;
-    }, true);
-    document.addEventListener('compositionend', () => {
-      this.isComposing = false;
-    }, true);
+    document.addEventListener(
+      'compositionstart',
+      () => {
+        this.isComposing = true;
+      },
+      true
+    );
+    document.addEventListener(
+      'compositionend',
+      () => {
+        this.isComposing = false;
+      },
+      true
+    );
 
     this.keyListener = (e: KeyboardEvent) => {
       if (!this.extensionContextValid || !e.isTrusted || this.isComposing) return;
@@ -120,7 +167,7 @@ class TextExpansionModular {
           } catch {}
         }
         this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: match.id });
-        this.showFeedback(target, match.shortcut);
+        this.showFeedback(match.shortcut);
       }
     };
 
@@ -139,43 +186,12 @@ class TextExpansionModular {
 
       if (match) {
         this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: match.id });
-        this.showFeedback(target, match.shortcut);
+        this.showFeedback(match.shortcut);
       }
     };
 
     document.addEventListener('keydown', this.keyListener, { passive: false, capture: true });
     document.addEventListener('input', this.inputListener, { capture: true });
-
-    try {
-      if (typeof chrome !== 'undefined' && chrome?.runtime?.onMessage) {
-        chrome.runtime.onMessage.addListener((msg) => {
-          if (msg.type === 'SNIPPETS_UPDATED' || msg.type === 'VARIABLES_UPDATED') {
-            this.debouncedReloadSnippets();
-          } else if (msg.type === 'CONFIG_UPDATED') {
-            this.loadConfig().then(() => this.applyDomainGate());
-          } else if (msg.type === 'DIRECT_INSERT_TEXT') {
-            this.insertResolvedText(msg.payload?.text || '');
-          } else if (msg.type === 'INSERT_SNIPPET') {
-            const sn = msg.payload?.snippet;
-            if (sn?.content) {
-              try {
-                chrome.runtime.sendMessage(
-                  { type: 'RESOLVE_CONTENT', payload: { content: sn.content } },
-                  (resp) => {
-                    if (resp?.success) {
-                      this.insertResolvedText(resp.data.text);
-                      if (sn.id) this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
-                    }
-                  }
-                );
-              } catch {}
-            }
-          }
-        });
-      }
-    } catch (err) {
-      console.warn('[TextForge] Failed to attach runtime message listener', err);
-    }
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible' && !this.extensionContextValid) {
@@ -184,22 +200,24 @@ class TextExpansionModular {
     });
   }
 
-  private insertResolvedText(text: string) {
-    if (!text) return;
-    const active = document.activeElement as HTMLElement | null;
-    if (!active || !this.isTextField(active) || this.isSensitiveField(active)) return;
+  private resolveDeepActiveElement(): HTMLElement | null {
+    let active = document.activeElement as HTMLElement | null;
+    while (active?.shadowRoot?.activeElement) {
+      active = active.shadowRoot.activeElement as HTMLElement;
+    }
+    return active;
+  }
+
+  private insertResolvedText(text: string): boolean {
+    if (!text) return false;
+    const active = this.resolveDeepActiveElement();
+    if (!active || !this.isTextField(active) || this.isSensitiveField(active)) return false;
 
     if ((active as any).isContentEditable && typeof (active as any).value !== 'string') {
       const selection = document.getSelection();
-      if (!selection || selection.rangeCount === 0) return;
-      selection.deleteFromDocument();
-      const node = document.createTextNode(text);
+      if (!selection || selection.rangeCount === 0) return false;
       const range = selection.getRangeAt(0);
-      range.insertNode(node);
-      range.setStartAfter(node);
-      range.collapse(true);
-      selection.removeAllRanges();
-      selection.addRange(range);
+      insertMultilineTextAtRange(selection, range, text);
       active.dispatchEvent(new InputEvent('input', { bubbles: true }));
     } else {
       const el = active as HTMLInputElement | HTMLTextAreaElement;
@@ -216,6 +234,7 @@ class TextExpansionModular {
     try {
       this.showToast('Inserted!');
     } catch {}
+    return true;
   }
 
   private showToast(message: string) {
@@ -223,11 +242,7 @@ class TextExpansionModular {
     div.className = 'tf-toast';
     div.textContent = message;
     document.body.appendChild(div);
-    setTimeout(() => {
-      div.style.transition = 'opacity .25s';
-      div.style.opacity = '0';
-      setTimeout(() => div.remove(), 250);
-    }, 900);
+    setTimeout(() => div.remove(), 1200);
   }
 
   private debouncedReloadSnippets() {
@@ -313,19 +328,12 @@ class TextExpansionModular {
     return false;
   }
 
-  private showFeedback(target: HTMLElement, shortcut: string) {
+  private showFeedback(shortcut: string) {
     const div = document.createElement('div');
     div.className = 'tf-expansion-feedback';
     div.textContent = `"${shortcut}" expanded`;
-    const r = target.getBoundingClientRect();
-    div.style.top = `${Math.max(8, r.top - 32)}px`;
-    div.style.left = `${Math.max(8, r.left)}px`;
     document.body.appendChild(div);
-    setTimeout(() => {
-      div.style.transition = 'opacity .25s';
-      div.style.opacity = '0';
-      setTimeout(() => div.remove(), 250);
-    }, 950);
+    setTimeout(() => div.remove(), 1250);
   }
 }
 
