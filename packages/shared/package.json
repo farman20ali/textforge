@@ -3,12 +3,13 @@
   "version": "1.0.1",
   "description": "Shared utilities, types, and branding for TextForge",
   "author": "alienhub",
+  "license": "Apache-2.0",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
-    "test": "jest",
+    "test": "tsc -p tsconfig.test.json && jest",
     "lint": "eslint src --ext .ts"
   },
   "dependencies": {

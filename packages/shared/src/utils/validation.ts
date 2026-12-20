@@ -113,7 +113,7 @@ export const AppConfigSchema = z.object({
   modules: z.object({
     textExpansion: z.object({
       enabled: z.boolean(),
-      triggerMode: z.enum(['space', 'tab', 'enter', 'immediate']),
+      triggerMode: z.enum(['space', 'tab', 'enter', 'ctrlSpace', 'immediate']),
       caseSensitive: z.boolean(),
       preserveCase: z.boolean(),
       undoSupport: z.boolean(),
@@ -170,6 +170,15 @@ export function isValidUrl(url: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function escapeHtml(value: string): string {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export function sanitizeContent(content: string): string {

@@ -1,0 +1,70 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build, lint, test, validate, and package
+        run: |
+          npm run lint
+          npm test
+          npm run release
+
+      - name: Generate SHA-256 checksums
+        run: |
+          cd packages/extension/releases
+          sha256sum *.zip > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Generate release document
+        run: node scripts/generate-release-doc.js "${{ github.ref_name }}"
+
+      - name: Commit release document to default branch
+        run: |
+          DEFAULT_BRANCH=$(git remote show origin | sed -n '/HEAD branch/s/.*: //p')
+          TARGET_BRANCH="${DEFAULT_BRANCH:-master}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin "$TARGET_BRANCH"
+          git checkout -B "$TARGET_BRANCH" "origin/$TARGET_BRANCH"
+          git add "docs/release/release_doc_${{ github.ref_name }}.md"
+          if ! git diff --cached --quiet; then
+            git commit -m "docs(release): add release_doc_${{ github.ref_name }} [skip ci]"
+            git push origin "$TARGET_BRANCH"
+          fi
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: 'packages/extension/releases/*.zip'
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: "docs/release/release_doc_${{ github.ref_name }}.md"
+          files: |
+            packages/extension/releases/*.zip
+            packages/extension/releases/SHA256SUMS.txt
+            docs/release/release_doc_${{ github.ref_name }}.md

@@ -1,9 +1,32 @@
+/// <reference types="chrome"/>
 /**
- * Options page script for extension settings
+ * Options page script for extension settings, site permissions, and privacy audit.
  */
+
+import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
+
+const DEFAULT_EXTENSION_CONFIG = {
+  modules: {
+    textExpansion: { enabled: true, triggerMode: 'space', caseSensitive: false },
+    analytics: { enabled: true },
+  },
+  domains: { mode: 'allow', list: [] as string[] },
+};
+
+function normalizeOriginInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return SitePermissionsModule.originPatternFromUrl(trimmed);
+  }
+  const cleanHost = trimmed.replace(/\/.*$/, '');
+  if (!cleanHost) return null;
+  return `https://${cleanHost}/*`;
+}
 
 class OptionsManager {
   private config: any = {};
+  private sitePermissions = new SitePermissionsModule();
 
   constructor() {
     this.init();
@@ -13,20 +36,13 @@ class OptionsManager {
     await this.loadConfig();
     this.setupEventListeners();
     this.populateSettings();
+    await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
   }
 
   private async loadConfig() {
     try {
-      const response = await chrome.runtime.sendMessage({
-        type: 'GET_CONFIG'
-      });
-      
-      if (response && response.success) {
-        this.config = response.data || {};
-      } else {
-        console.error('Failed to load config:', response?.error || 'No response');
-        this.config = {};
-      }
+      const response = await chrome.runtime.sendMessage({ type: 'GET_CONFIG' });
+      this.config = response?.success ? response.data || {} : {};
     } catch (error) {
       console.error('Failed to load config:', error);
       this.config = {};
@@ -34,107 +50,212 @@ class OptionsManager {
   }
 
   private setupEventListeners() {
-    // Save settings button
-    const saveBtn = document.getElementById('save-settings');
-    if (saveBtn) {
-      saveBtn.addEventListener('click', this.saveSettings.bind(this));
-    }
+    document.getElementById('save-settings')?.addEventListener('click', this.saveSettings.bind(this));
+    document.getElementById('reset-settings')?.addEventListener('click', this.resetSettings.bind(this));
+    document.getElementById('export-backup')?.addEventListener('click', this.exportBackup.bind(this));
+    document.getElementById('delete-all-data')?.addEventListener('click', this.deleteAllData.bind(this));
 
-    // Reset settings button
-    const resetBtn = document.getElementById('reset-settings');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', this.resetSettings.bind(this));
-    }
+    document
+      .getElementById('enable-starter-sites')
+      ?.addEventListener('click', this.enableStarterSites.bind(this));
+    document
+      .getElementById('enable-all-sites')
+      ?.addEventListener('click', this.enableAllSites.bind(this));
+    document
+      .getElementById('revoke-all-sites')
+      ?.addEventListener('click', this.revokeAllSites.bind(this));
+    document
+      .getElementById('add-site-btn')
+      ?.addEventListener('click', this.grantCustomSite.bind(this));
 
-    // Sync now button
-    const syncBtn = document.getElementById('sync-now');
-    if (syncBtn) {
-      syncBtn.addEventListener('click', this.syncNow.bind(this));
-    }
-
-    // Real-time updates for checkboxes
-    const checkboxes = document.querySelectorAll('input[type="checkbox"]');
-    checkboxes.forEach(checkbox => {
+    document.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
       checkbox.addEventListener('change', this.handleCheckboxChange.bind(this));
     });
   }
 
+  private async refreshGrantedSites() {
+    const container = document.getElementById('granted-sites-list');
+    if (!container) return;
+
+    const origins = await this.sitePermissions.getGrantedOrigins();
+    container.innerHTML = '';
+
+    if (origins.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'hint';
+      empty.textContent =
+        'No websites granted yet. Click "Enable Starter Sites" or grant a site from the popup.';
+      container.appendChild(empty);
+      return;
+    }
+
+    origins.forEach((origin) => {
+      const row = document.createElement('div');
+      row.className = 'granted-item';
+
+      const label = document.createElement('span');
+      label.className = 'granted-origin';
+      label.textContent = origin;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-danger btn-small';
+      btn.textContent = 'Revoke';
+      btn.addEventListener('click', async () => {
+        await this.sitePermissions.removeOrigins([origin]);
+        await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
+        await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+        this.showStatus(`Revoked permission for ${origin}`, 'info');
+      });
+
+      row.append(label, btn);
+      container.appendChild(row);
+    });
+  }
+
+  private async enableStarterSites() {
+    const origins = SitePermissionsModule.getAllStarterOrigins();
+    const granted = await this.sitePermissions.requestOrigins(origins);
+    if (granted) {
+      await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins } });
+      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      this.showStatus('Starter sites enabled!', 'success');
+    } else {
+      this.showStatus('Site permission request was cancelled', 'info');
+    }
+  }
+
+  private async enableAllSites() {
+    const origins = ['https://*/*', 'http://*/*'];
+    const granted = await this.sitePermissions.requestOrigins(origins);
+    if (granted) {
+      await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins } });
+      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      this.showStatus('Enabled on all HTTP/HTTPS websites', 'success');
+    } else {
+      this.showStatus('All-sites permission request was cancelled', 'info');
+    }
+  }
+
+  private async revokeAllSites() {
+    const origins = await this.sitePermissions.getGrantedOrigins();
+    if (origins.length === 0) {
+      this.showStatus('No site permissions to revoke', 'info');
+      return;
+    }
+    await this.sitePermissions.removeOrigins(origins);
+    await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
+    await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+    this.showStatus('Revoked all website permissions', 'success');
+  }
+
+  private async grantCustomSite() {
+    const input = document.getElementById('custom-site-input') as HTMLInputElement | null;
+    if (!input) return;
+    const origin = normalizeOriginInput(input.value);
+    if (!origin) {
+      this.showStatus('Enter a valid domain or https:// origin', 'error');
+      return;
+    }
+
+    const granted = await this.sitePermissions.requestOrigins([origin]);
+    if (granted) {
+      input.value = '';
+      await chrome.runtime.sendMessage({
+        type: 'SYNC_SITE_PERMISSIONS',
+        payload: { origins: [origin] },
+      });
+      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      this.showStatus(`Enabled on ${origin}`, 'success');
+    } else {
+      this.showStatus('Permission request was cancelled', 'info');
+    }
+  }
+
+  private async refreshPrivacySummary() {
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'GET_PRIVACY_SUMMARY' });
+      if (!res?.success || !res.data) return;
+
+      const reqEl = document.getElementById('privacy-requests');
+      const cspEl = document.getElementById('privacy-csp');
+      const storageEl = document.getElementById('privacy-storage');
+      const backupEl = document.getElementById('last-backup');
+
+      if (reqEl) reqEl.textContent = `${res.data.outboundRequests ?? 0} (Offline)`;
+      if (cspEl) cspEl.textContent = res.data.networkPolicy || "connect-src 'none'";
+      if (storageEl) {
+        const bytes = Number(res.data.storageBytes || 0);
+        storageEl.textContent =
+          bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
+      }
+      if (backupEl) {
+        const ts = res.data.backupMeta?.lastBackupAt;
+        backupEl.textContent = ts ? new Date(ts).toLocaleDateString() : 'Not exported';
+      }
+    } catch {}
+  }
+
   private populateSettings() {
-    // Text expansion settings
-    const expansionEnabled = document.getElementById('expansion-enabled') as HTMLInputElement;
+    const expansionEnabled = document.getElementById('expansion-enabled') as HTMLInputElement | null;
     if (expansionEnabled) {
       expansionEnabled.checked = this.config.modules?.textExpansion?.enabled ?? true;
     }
 
-    const triggerMode = document.getElementById('trigger-mode') as HTMLSelectElement;
+    const triggerMode = document.getElementById('trigger-mode') as HTMLSelectElement | null;
     if (triggerMode) {
       triggerMode.value = this.config.modules?.textExpansion?.triggerMode ?? 'space';
     }
 
-    const caseSensitive = document.getElementById('case-sensitive') as HTMLInputElement;
+    const caseSensitive = document.getElementById('case-sensitive') as HTMLInputElement | null;
     if (caseSensitive) {
       caseSensitive.checked = this.config.modules?.textExpansion?.caseSensitive ?? false;
     }
 
-    // Sync settings
-    const cloudSync = document.getElementById('cloud-sync') as HTMLInputElement;
-    if (cloudSync) {
-      cloudSync.checked = true; // Always enabled for demo
-    }
-
-    // Analytics settings
-    const analyticsEnabled = document.getElementById('analytics-enabled') as HTMLInputElement;
+    const analyticsEnabled = document.getElementById('analytics-enabled') as HTMLInputElement | null;
     if (analyticsEnabled) {
       analyticsEnabled.checked = this.config.modules?.analytics?.enabled ?? true;
     }
 
-    // Domain controls
-    const domainMode = document.getElementById('domain-mode') as HTMLSelectElement;
+    const domainMode = document.getElementById('domain-mode') as HTMLSelectElement | null;
     if (domainMode) domainMode.value = this.config.domains?.mode || 'allow';
-    const domainList = document.getElementById('domain-list') as HTMLTextAreaElement;
-    if (domainList) domainList.value = (this.config.domains?.list || []).join('\n');
 
-    // Update last sync time
-    this.updateLastSyncTime();
+    const domainList = document.getElementById('domain-list') as HTMLTextAreaElement | null;
+    if (domainList) domainList.value = (this.config.domains?.list || []).join('\n');
   }
 
   private async saveSettings() {
     try {
-      // Collect all settings
       const settings = this.collectSettings();
-      
-      // Update config
       const updatedConfig = {
         ...this.config,
         modules: {
-          ...this.config.modules,
+          ...(this.config.modules || {}),
           textExpansion: {
-            ...this.config.modules?.textExpansion,
+            ...(this.config.modules?.textExpansion || {}),
             enabled: settings.expansionEnabled,
             triggerMode: settings.triggerMode,
-            caseSensitive: settings.caseSensitive
+            caseSensitive: settings.caseSensitive,
           },
           analytics: {
-            ...this.config.modules?.analytics,
-            enabled: settings.analyticsEnabled
-          }
-        }
-        ,
+            ...(this.config.modules?.analytics || {}),
+            enabled: settings.analyticsEnabled,
+          },
+        },
         domains: {
           mode: settings.domainMode,
-          list: settings.domainList
-        }
+          list: settings.domainList,
+        },
       };
 
-      // Save to extension
       const response = await chrome.runtime.sendMessage({
         type: 'UPDATE_CONFIG',
-        payload: updatedConfig
+        payload: updatedConfig,
       });
 
-      if (response && response.success) {
-        this.showStatus('Settings saved successfully!', 'success');
+      if (response?.success) {
         this.config = updatedConfig;
+        this.showStatus('Settings saved successfully!', 'success');
       } else {
         throw new Error(response?.error || 'Failed to save settings');
       }
@@ -146,66 +267,114 @@ class OptionsManager {
 
   private collectSettings() {
     return {
-      expansionEnabled: (document.getElementById('expansion-enabled') as HTMLInputElement)?.checked ?? true,
-      triggerMode: (document.getElementById('trigger-mode') as HTMLSelectElement)?.value ?? 'space',
-      caseSensitive: (document.getElementById('case-sensitive') as HTMLInputElement)?.checked ?? false,
-      analyticsEnabled: (document.getElementById('analytics-enabled') as HTMLInputElement)?.checked ?? true,
-      domainMode: (document.getElementById('domain-mode') as HTMLSelectElement)?.value || 'allow',
-      domainList: (document.getElementById('domain-list') as HTMLTextAreaElement)?.value.split(/\n+/).map(s=>s.trim()).filter(Boolean)
+      expansionEnabled:
+        (document.getElementById('expansion-enabled') as HTMLInputElement | null)?.checked ?? true,
+      triggerMode:
+        (document.getElementById('trigger-mode') as HTMLSelectElement | null)?.value ?? 'space',
+      caseSensitive:
+        (document.getElementById('case-sensitive') as HTMLInputElement | null)?.checked ?? false,
+      analyticsEnabled:
+        (document.getElementById('analytics-enabled') as HTMLInputElement | null)?.checked ?? true,
+      domainMode:
+        (document.getElementById('domain-mode') as HTMLSelectElement | null)?.value || 'allow',
+      domainList: ((document.getElementById('domain-list') as HTMLTextAreaElement | null)?.value || '')
+        .split(/\n+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
     };
   }
 
   private async resetSettings() {
-    if (confirm('Reset all settings to defaults? This cannot be undone.')) {
-      this.showStatus('Settings reset to defaults', 'success');
-      // Reload to reset form
-      setTimeout(() => window.location.reload(), 1000);
+    if (!confirm('Reset all settings to defaults? This cannot be undone.')) return;
+
+    try {
+      const updatedConfig = {
+        ...DEFAULT_EXTENSION_CONFIG,
+        createdAt: this.config?.createdAt || Date.now(),
+      };
+      const response = await chrome.runtime.sendMessage({
+        type: 'UPDATE_CONFIG',
+        payload: updatedConfig,
+      });
+
+      if (response?.success) {
+        this.config = updatedConfig;
+        this.populateSettings();
+        this.showStatus('Settings reset to defaults', 'success');
+      } else {
+        throw new Error(response?.error || 'Failed to reset settings');
+      }
+    } catch (error) {
+      console.error('Failed to reset settings:', error);
+      this.showStatus('Failed to reset settings', 'error');
     }
   }
 
-  private async syncNow() {
-    const syncBtn = document.getElementById('sync-now') as HTMLButtonElement;
-    if (!syncBtn) return;
-
-    syncBtn.disabled = true;
-    syncBtn.textContent = 'Syncing...';
+  private async exportBackup() {
+    const btn = document.getElementById('export-backup') as HTMLButtonElement | null;
+    if (!btn) return;
+    btn.disabled = true;
 
     try {
-      const response = await chrome.runtime.sendMessage({
-        type: 'SYNC_NOW'
-      });
-
-      if (response && response.success) {
-        this.showStatus('Sync completed successfully!', 'success');
-        this.updateLastSyncTime();
-      } else {
-        throw new Error(response?.error || 'Sync failed');
+      const response = await chrome.runtime.sendMessage({ type: 'EXPORT_SNIPPETS' });
+      if (!response?.success) {
+        throw new Error(response?.error || 'Export failed');
       }
+
+      const blob = new Blob([JSON.stringify(response.data || [], null, 2)], {
+        type: 'application/json',
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `textforge-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+      await chrome.runtime.sendMessage({ type: 'RECORD_BACKUP' });
+      await this.refreshPrivacySummary();
+      this.showStatus('Local backup exported!', 'success');
     } catch (error) {
-      this.showStatus('Sync failed', 'error');
+      console.error('Backup export failed:', error);
+      this.showStatus('Failed to export backup', 'error');
     } finally {
-      syncBtn.disabled = false;
-      syncBtn.textContent = 'Sync Now';
+      btn.disabled = false;
+    }
+  }
+
+  private async deleteAllData() {
+    if (
+      !confirm(
+        'Delete all local snippets, variables, and settings? Export a backup first if you want to keep them.'
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'DELETE_ALL_DATA' });
+      if (res?.success) {
+        await this.loadConfig();
+        this.populateSettings();
+        await this.refreshPrivacySummary();
+        this.showStatus('All local data cleared', 'success');
+      } else {
+        throw new Error(res?.error || 'Delete failed');
+      }
+    } catch {
+      this.showStatus('Failed to delete local data', 'error');
     }
   }
 
   private handleCheckboxChange(event: Event) {
     const target = event.target as HTMLInputElement;
-    
-    // Provide immediate feedback for important settings
     if (target.id === 'expansion-enabled') {
       this.showStatus(
-        target.checked ? 'Text expansion enabled' : 'Text expansion disabled',
+        target.checked
+          ? 'Text expansion enabled (click Save Settings to persist)'
+          : 'Text expansion paused (click Save Settings to persist)',
         'info'
       );
-    }
-  }
-
-  private updateLastSyncTime() {
-    const lastSyncElement = document.getElementById('last-sync');
-    if (lastSyncElement) {
-      const now = new Date();
-      lastSyncElement.textContent = now.toLocaleTimeString();
     }
   }
 
@@ -217,14 +386,12 @@ class OptionsManager {
     statusElement.className = `status ${type}`;
     statusElement.style.display = 'block';
 
-    // Hide after 3 seconds
     setTimeout(() => {
       statusElement.style.display = 'none';
     }, 3000);
   }
 }
 
-// Initialize when page loads
 document.addEventListener('DOMContentLoaded', () => {
   new OptionsManager();
 });

@@ -1,47 +1,76 @@
 /// <reference types="chrome"/>
 /**
  * Background Service Worker - TextForge
- * Simple, clean implementation
  */
-import { StorageModule } from './modules/storage/StorageModule';
+import { StorageModule, CURRENT_SCHEMA_VERSION } from './modules/storage/StorageModule';
 import { VariablesModule } from './modules/variables/VariablesModule';
 import { PlaceholderResolver } from './modules/placeholders/PlaceholderResolver';
+import { SitePermissionsModule } from './modules/permissions/SitePermissionsModule';
 import type {
   BackgroundRequest,
   BackgroundResponse,
   ExtensionConfig,
   StoredSnippet,
-  TabMessage
+  TabMessage,
 } from '@textforge/shared';
 
-// Storage types are defined inside the StorageModule; local interfaces not required here.
+const BACKUP_ALARM_NAME = 'textforge-monthly-backup-reminder';
+const BACKUP_REMINDER_MINUTES = 60 * 24 * 30; // 30 days
 
 class BackgroundService {
   private storage = new StorageModule();
   private variables = new VariablesModule();
   private resolver = new PlaceholderResolver();
-  
+  private sitePermissions = new SitePermissionsModule();
+
+  private CONFIG_KEY = 'textforge_config';
+  private STATS_KEY = 'textforge_stats';
+  private BACKUP_META_KEY = 'textforge_backup_meta';
+
   constructor() {
     this.initialize();
   }
-  
+
   private async initialize(): Promise<void> {
     chrome.runtime.onMessage.addListener(this.handleMessage.bind(this));
     chrome.runtime.onInstalled.addListener(this.handleInstalled.bind(this));
+    chrome.runtime.onStartup?.addListener(() => {
+      void this.sitePermissions.syncRegisteredContentScripts();
+    });
     chrome.commands?.onCommand?.addListener(this.handleCommand.bind(this));
 
-    // Omnibox: type `tf <query>` to search snippets
+    chrome.permissions?.onAdded?.addListener((perms) => {
+      const origins = (perms.origins || []).filter(
+        (o) => o.startsWith('http://') || o.startsWith('https://')
+      );
+      void this.sitePermissions.syncRegisteredContentScripts();
+      if (origins.length > 0) {
+        void this.sitePermissions.injectIntoMatchingTabs(origins);
+      }
+    });
+
+    chrome.permissions?.onRemoved?.addListener(() => {
+      void this.sitePermissions.syncRegisteredContentScripts();
+    });
+
+    chrome.alarms?.onAlarm?.addListener(this.handleAlarm.bind(this));
+
     if (chrome.omnibox) {
-      chrome.omnibox.setDefaultSuggestion({ description: 'Search TextForge snippets: type to filter, Enter to insert' });
+      chrome.omnibox.setDefaultSuggestion({
+        description: 'Search TextForge snippets: type to filter, Enter to insert',
+      });
       chrome.omnibox.onInputChanged.addListener(this.handleOmniboxInputChanged.bind(this));
       chrome.omnibox.onInputEntered.addListener(this.handleOmniboxInputEntered.bind(this));
     }
-    
+
+    await this.storage.migrateIfNeeded();
+    await this.sitePermissions.syncRegisteredContentScripts();
+    await this.refreshBadgeFromConfig();
   }
-  
+
   private handleMessage(
     message: BackgroundRequest | any,
-    sender: chrome.runtime.MessageSender,
+    _sender: chrome.runtime.MessageSender,
     sendResponse: (response?: any) => void
   ): boolean {
     if (!message?.type) {
@@ -50,17 +79,17 @@ class BackgroundService {
     }
 
     this.processMessage(message as BackgroundRequest)
-      .then(response => sendResponse(response))
-      .catch(error => sendResponse({ success: false, error: error.message }));
-    
+      .then((response) => sendResponse(response))
+      .catch((error) => sendResponse({ success: false, error: error.message }));
+
     return true;
   }
-  
+
   private async processMessage(message: BackgroundRequest): Promise<BackgroundResponse<any>> {
     const { type } = message;
     const payload: any = (message as any).payload;
-    // Fast-path trivial getters to reduce handler latency
-    if (type === 'PING') return { success: true }; 
+    if (type === 'PING') return { success: true };
+
     switch (type) {
       case 'GET_SNIPPETS': {
         const data = await this.storage.getSnippets();
@@ -73,6 +102,7 @@ class BackgroundService {
       case 'UPDATE_CONFIG': {
         if (!payload) throw new Error('Missing config payload');
         await this.saveConfig(payload);
+        await this.refreshBadgeFromConfig(payload);
         return { success: true };
       }
       case 'GET_STATS': {
@@ -85,9 +115,9 @@ class BackgroundService {
           const created = await this.storage.createSnippet(payload);
           this.notifySnippetsUpdated();
           return { success: true, data: created };
-        } catch (err:any) {
+        } catch (err: any) {
           if (err?.message && err.message.includes('Shortcut already exists')) {
-            return { success:false, error: 'Duplicate shortcut', code: 'DUPLICATE_SHORTCUT' };
+            return { success: false, error: 'Duplicate shortcut', code: 'DUPLICATE_SHORTCUT' };
           }
           throw err;
         }
@@ -105,9 +135,9 @@ class BackgroundService {
           if (!updated) throw new Error('Snippet not found');
           this.notifySnippetsUpdated();
           return { success: true, data: updated };
-        } catch (err:any) {
+        } catch (err: any) {
           if (err?.message && err.message.includes('Shortcut already exists')) {
-            return { success:false, error: 'Duplicate shortcut', code: 'DUPLICATE_SHORTCUT' };
+            return { success: false, error: 'Duplicate shortcut', code: 'DUPLICATE_SHORTCUT' };
           }
           throw err;
         }
@@ -133,10 +163,12 @@ class BackgroundService {
                 shortcut: String(sn.shortcut),
                 content: String(sn.content),
                 description: sn.description || '',
-                tags: sn.tags || []
+                tags: Array.isArray(sn.tags) ? sn.tags : [],
+                folder: sn.folder || 'default',
+                favorite: Boolean(sn.favorite),
               });
               imported++;
-            } catch (e:any) {
+            } catch (e: any) {
               if (e?.message?.includes('Shortcut already exists')) {
                 duplicates++;
               } else {
@@ -149,32 +181,81 @@ class BackgroundService {
         return { success: true, data: { imported, duplicates } };
       }
       case 'RESOLVE_CONTENT': {
-        if (!payload?.content) throw new Error('Missing content');
-        const resolvedText = await this.resolveContentText(String(payload.content));
+        if (typeof payload?.content !== 'string') throw new Error('Missing content');
+        const resolvedText = await this.resolveContentText(payload.content);
         return { success: true, data: { text: resolvedText } };
       }
       case 'GET_VARIABLES': {
         const data = await this.variables.getAll();
         return { success: true, data };
       }
-      case 'SYNC_NOW': {
-        // Local-only prototype: no backend yet.
-        // Still return success so UI doesn't feel broken.
-        const now = Date.now();
-        await chrome.storage.local.set({ [this.STATS_KEY]: { lastSyncAt: now } });
-        return { success: true, data: { lastSyncAt: now, mode: 'local' } };
-      }
       case 'UPSERT_VARIABLE': {
         if (!payload?.name) throw new Error('Missing variable name');
         const v = await this.variables.upsert(payload.name, payload.value || '');
-        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(()=>{});
+        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(() => {});
         return { success: true, data: v };
       }
       case 'DELETE_VARIABLE': {
         if (!payload?.name) throw new Error('Missing variable name');
         const removed = await this.variables.delete(payload.name);
-        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(()=>{});
+        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(() => {});
         return { success: true, data: { removed } };
+      }
+      case 'SYNC_NOW': {
+        const now = Date.now();
+        await chrome.storage.local.set({ [this.STATS_KEY]: { lastSyncAt: now } });
+        return { success: true, data: { lastSyncAt: now, mode: 'local' } };
+      }
+      case 'GET_SITE_PERMISSIONS': {
+        const origins = await this.sitePermissions.getGrantedOrigins();
+        return { success: true, data: { origins } };
+      }
+      case 'SYNC_SITE_PERMISSIONS': {
+        const origins = await this.sitePermissions.syncRegisteredContentScripts();
+        const injectOrigins = Array.isArray(payload?.origins) ? payload.origins : origins;
+        if (injectOrigins.length > 0) {
+          await this.sitePermissions.injectIntoMatchingTabs(injectOrigins);
+        }
+        return { success: true, data: { origins } };
+      }
+      case 'GET_PRIVACY_SUMMARY': {
+        const [snippets, vars, origins, bytesInUse, backupRes] = await Promise.all([
+          this.storage.getSnippets(),
+          this.variables.getAll(),
+          this.sitePermissions.getGrantedOrigins(),
+          chrome.storage.local.getBytesInUse?.().catch(() => 0) ?? Promise.resolve(0),
+          chrome.storage.local.get(this.BACKUP_META_KEY),
+        ]);
+        return {
+          success: true,
+          data: {
+            outboundRequests: 0,
+            networkPolicy: "connect-src 'none'",
+            schemaVersion: CURRENT_SCHEMA_VERSION,
+            snippetCount: snippets.length,
+            variableCount: vars.length,
+            grantedOrigins: origins,
+            storageBytes: bytesInUse,
+            backupMeta: backupRes[this.BACKUP_META_KEY] || {},
+          },
+        };
+      }
+      case 'RECORD_BACKUP': {
+        const now = Date.now();
+        await chrome.storage.local.set({
+          [this.BACKUP_META_KEY]: { lastBackupAt: now, reminderDue: false },
+        });
+        await this.refreshBadgeFromConfig();
+        return { success: true, data: { lastBackupAt: now } };
+      }
+      case 'DELETE_ALL_DATA': {
+        await chrome.storage.local.clear();
+        await this.ensureDefaultSnippets();
+        this.notifySnippetsUpdated();
+        chrome.runtime.sendMessage({ type: 'VARIABLES_UPDATED' }).catch(() => {});
+        chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }).catch(() => {});
+        await this.refreshBadgeFromConfig();
+        return { success: true };
       }
       default:
         throw new Error(`Unknown message type: ${type}`);
@@ -205,30 +286,36 @@ class BackgroundService {
     }
   }
 
-  private async handleOmniboxInputChanged(text: string, suggest: (suggestions: chrome.omnibox.SuggestResult[]) => void) {
+  private async handleOmniboxInputChanged(
+    text: string,
+    suggest: (suggestions: chrome.omnibox.SuggestResult[]) => void
+  ) {
     try {
       const query = (text || '').trim().toLowerCase();
       const snippets = (await this.storage.getSnippets()) as StoredSnippet[];
 
       const scored = snippets
-        .map(s => {
+        .map((s) => {
           const hay = [s.shortcut, s.description, s.content, ...(s.tags || [])]
             .filter(Boolean)
             .join(' ')
             .toLowerCase();
           const score = query
-            ? (hay.includes(query) ? 10 : 0) + (s.shortcut?.toLowerCase().startsWith(query) ? 5 : 0) + (s.usageCount || 0) / 100
+            ? (hay.includes(query) ? 10 : 0) +
+              (s.shortcut?.toLowerCase().startsWith(query) ? 5 : 0) +
+              (s.usageCount || 0) / 100
             : (s.usageCount || 0) / 10;
           return { s, score };
         })
-        .filter(x => (query ? x.score > 0 : true))
+        .filter((x) => (query ? x.score > 0 : true))
         .sort((a, b) => b.score - a.score)
         .slice(0, 6);
 
-      const escape = (v: string) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const escape = (v: string) =>
+        String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const suggestions: chrome.omnibox.SuggestResult[] = scored.map(({ s }) => ({
         content: `id:${s.id}`,
-        description: `<match>${escape(s.shortcut)}</match> — ${escape(s.description || this.preview(s.content))}`
+        description: `<match>${escape(s.shortcut)}</match> — ${escape(s.description || this.preview(s.content))}`,
       }));
       suggest(suggestions);
     } catch (e) {
@@ -245,11 +332,13 @@ class BackgroundService {
       let snippet: StoredSnippet | undefined;
       if (raw.startsWith('id:')) {
         const id = raw.slice(3);
-        snippet = snippets.find(s => s.id === id);
+        snippet = snippets.find((s) => s.id === id);
       }
       if (!snippet) {
         const q = raw.toLowerCase();
-        snippet = snippets.find(s => s.shortcut?.toLowerCase() === q) || snippets.find(s => s.shortcut?.toLowerCase().includes(q));
+        snippet =
+          snippets.find((s) => s.shortcut?.toLowerCase() === q) ||
+          snippets.find((s) => s.shortcut?.toLowerCase().includes(q));
       }
       if (!snippet) return;
 
@@ -261,9 +350,9 @@ class BackgroundService {
       const msg: TabMessage = { type: 'DIRECT_INSERT_TEXT', payload: { text: resolvedText } };
       try {
         await chrome.tabs.sendMessage(tab.id, msg);
+        await this.storage.incrementUsage(snippet.id);
         this.flashBadge('OK', '#16a34a', 900);
       } catch {
-        // Likely unsupported URL (chrome://) or content script not injected.
         this.flashBadge('!', '#b91c1c', 1600);
       }
     } catch (e) {
@@ -299,29 +388,27 @@ class BackgroundService {
     return v.length > 60 ? v.slice(0, 60) + '…' : v;
   }
 
-  // Simple config + stats (local only prototype)
-  private CONFIG_KEY = 'textforge_config';
-  private STATS_KEY = 'textforge_stats';
-
   private async getConfig(): Promise<ExtensionConfig> {
     const result = await chrome.storage.local.get(this.CONFIG_KEY);
     if (result[this.CONFIG_KEY]) return result[this.CONFIG_KEY];
-    const defaults: ExtensionConfig = {
-      modules: { textExpansion: { enabled: true, triggerMode: 'space', caseSensitive: false } },
+    return {
+      modules: {
+        textExpansion: { enabled: true, triggerMode: 'space', caseSensitive: false },
+        analytics: { enabled: true },
+      },
       domains: { mode: 'allow', list: [] },
-      createdAt: Date.now()
+      createdAt: Date.now(),
     };
-    return defaults;
   }
 
   private async saveConfig(config: ExtensionConfig): Promise<void> {
     await chrome.storage.local.set({ [this.CONFIG_KEY]: config });
-    chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }).catch(()=>{});
+    chrome.runtime.sendMessage({ type: 'CONFIG_UPDATED' }).catch(() => {});
   }
 
   private async toggleExpansion(): Promise<void> {
     const config = await this.getConfig();
-    const current = !!config?.modules?.textExpansion?.enabled;
+    const current = config?.modules?.textExpansion?.enabled !== false;
     const next = !current;
     const updated: ExtensionConfig = {
       ...config,
@@ -329,9 +416,9 @@ class BackgroundService {
         ...(config.modules || {}),
         textExpansion: {
           ...((config.modules || {}).textExpansion || {}),
-          enabled: next
-        }
-      }
+          enabled: next,
+        },
+      },
     };
     await this.saveConfig(updated);
     await this.refreshBadgeFromConfig(updated);
@@ -343,10 +430,7 @@ class BackgroundService {
   }
 
   private async resolveContentText(content: string): Promise<string> {
-    const [config, vars] = await Promise.all([
-      this.getConfig(),
-      this.variables.getAll()
-    ]);
+    const [config, vars] = await Promise.all([this.getConfig(), this.variables.getAll()]);
     this.resolver.setPersistentVariables(vars);
     const resolved = this.resolver.resolve(String(content || ''), { config });
     return resolved.text;
@@ -355,22 +439,63 @@ class BackgroundService {
   private async getStats(): Promise<any> {
     const snippets = await this.storage.getSnippets();
     const totalUsage = snippets.reduce((a, s: any) => a + (s.usageCount || 0), 0);
+    const startOfDay = new Date();
+    startOfDay.setHours(0, 0, 0, 0);
+    const dayStartMs = startOfDay.getTime();
+    const dailySnippetsUsed = snippets.filter(
+      (s: any) => typeof s.lastUsed === 'number' && s.lastUsed >= dayStartMs
+    ).length;
+    const estimatedSecondsPerExpansion = 15;
+    const timesSaved = totalUsage * estimatedSecondsPerExpansion;
     return {
       totalSnippets: snippets.length,
       totalUsage,
+      timesSaved,
+      dailyUsage: dailySnippetsUsed,
+      dailyTimeSaved: dailySnippetsUsed * estimatedSecondsPerExpansion,
       averageUsage: snippets.length ? +(totalUsage / snippets.length).toFixed(2) : 0,
-      lastUpdated: Date.now()
+      lastUpdated: Date.now(),
     };
   }
 
-  private async handleInstalled(): Promise<void> {
+  private async handleInstalled(details: chrome.runtime.InstalledDetails): Promise<void> {
     try {
+      await this.storage.migrateIfNeeded();
       await this.ensureDefaultSnippets();
+      await this.sitePermissions.syncRegisteredContentScripts();
+      await this.ensureBackupAlarm();
+
+      if (details.reason === 'install') {
+        await chrome.tabs.create({ url: chrome.runtime.getURL('welcome.html') });
+      }
     } catch (e: any) {
-      // Can happen if initialization races on fresh installs.
       if (e?.message?.includes('Shortcut already exists')) return;
       throw e;
     }
+  }
+
+  private async ensureBackupAlarm(): Promise<void> {
+    if (!chrome?.alarms) return;
+    try {
+      const existing = await chrome.alarms.get(BACKUP_ALARM_NAME);
+      if (!existing) {
+        chrome.alarms.create(BACKUP_ALARM_NAME, {
+          delayInMinutes: BACKUP_REMINDER_MINUTES,
+          periodInMinutes: BACKUP_REMINDER_MINUTES,
+        });
+      }
+    } catch {}
+  }
+
+  private async handleAlarm(alarm: chrome.alarms.Alarm): Promise<void> {
+    if (alarm.name !== BACKUP_ALARM_NAME) return;
+    try {
+      const res = await chrome.storage.local.get(this.BACKUP_META_KEY);
+      const meta = res[this.BACKUP_META_KEY] || {};
+      await chrome.storage.local.set({
+        [this.BACKUP_META_KEY]: { ...meta, reminderDue: true },
+      });
+    } catch {}
   }
 
   private async ensureDefaultSnippets(): Promise<void> {
@@ -381,15 +506,13 @@ class BackgroundService {
           shortcut: 'hello',
           content: 'Hello, World! This is your first TextForge snippet.',
           description: 'Sample greeting snippet',
-          tags: ['demo']
+          tags: ['demo'],
         });
       } catch (e: any) {
         if (!e?.message?.includes('Shortcut already exists')) throw e;
       }
-      console.log('🌱 Default snippets created');
     }
   }
 }
 
-// Initialize
 new BackgroundService();

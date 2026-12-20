@@ -1,8 +1,9 @@
 {
   "name": "@textforge/extension",
   "version": "1.0.1",
-  "description": "TextForge browser extension - professional text expansion and automation",
+  "description": "TextForge browser extension - local-first text expansion",
   "author": "alienhub",
+  "license": "Apache-2.0",
   "private": true,
   "scripts": {
     "dev": "webpack --mode development --watch",
@@ -11,8 +12,8 @@
     "release": "npm run package",
     "package:chrome": "node scripts/package-zip.js chrome",
     "package:firefox": "node scripts/package-zip.js firefox",
-    "test": "jest",
-    "lint": "eslint src --ext .ts"
+    "test": "tsc -p tsconfig.test.json && jest",
+    "lint": "eslint src --ext .ts,.js"
   },
   "dependencies": {
     "@textforge/shared": "^1.0.1",

@@ -106,19 +106,10 @@ export class PlaceholderResolver {
       const raw = token.slice('var:'.length).trim();
       const [namePart, defaultPart] = this.splitVar(raw);
       const key = namePart.toLowerCase();
-      // Priority: persistentVars > prompt cache > default > prompt
+      // Priority: persistentVars > prompt cache > default
       if (this.persistentVars[key] != null) return this.persistentVars[key];
       if (this.varPromptCache.has(key)) return this.varPromptCache.get(key)!;
-      let value = defaultPart;
-      if (!value) {
-        try {
-          if (typeof window !== 'undefined' && typeof window.prompt === 'function') {
-            value = window.prompt(`Value for ${namePart}:`, '') || '';
-          }
-        } catch {/* ignore */}
-      }
-      this.varPromptCache.set(key, value || '');
-      return value || '';
+      return defaultPart ?? '';
     }
 
     return '{{' + token + '}}'; // leave unknown tokens untouched

@@ -1,4 +1,6 @@
-// (Optional utilities could be imported from shared later; removed unresolved import)
+import { PlaceholderResolver } from '../placeholders/PlaceholderResolver';
+
+export type TriggerMode = 'space' | 'tab' | 'enter' | 'ctrlSpace' | 'immediate';
 
 export interface RawSnippet {
   id: string;
@@ -9,22 +11,28 @@ export interface RawSnippet {
   updatedAt?: number;
 }
 
-import { PlaceholderResolver } from '../placeholders/PlaceholderResolver';
-
 export class TextExpansionEngine {
   private snippets: RawSnippet[] = [];
   private enabled = true;
-  private debug = false;
   private placeholderResolver = new PlaceholderResolver();
-  private variablesLoaded = false;
   private domainAllowed = true;
   private caseSensitive = false;
+  private triggerMode: TriggerMode = 'space';
 
-  setDomainAllowed(value: boolean) { this.domainAllowed = value; }
-  setCaseSensitive(value: boolean) { this.caseSensitive = !!value; }
-  setPersistentVariables(vars: { name:string; value:string }[]) {
+  setDomainAllowed(value: boolean) {
+    this.domainAllowed = value;
+  }
+
+  setCaseSensitive(value: boolean) {
+    this.caseSensitive = !!value;
+  }
+
+  setTriggerMode(mode: TriggerMode) {
+    this.triggerMode = mode || 'space';
+  }
+
+  setPersistentVariables(vars: { name: string; value: string }[]) {
     this.placeholderResolver.setPersistentVariables(vars);
-    this.variablesLoaded = true;
   }
 
   load(snippets: RawSnippet[]) {
@@ -35,47 +43,94 @@ export class TextExpansionEngine {
     this.enabled = value;
   }
 
-  processKeyEvent(event: KeyboardEvent, target: HTMLInputElement | HTMLTextAreaElement | HTMLElement): RawSnippet | null {
-  if (!this.enabled || !this.domainAllowed) return null;
-    // Allow content script to gate by triggerMode; still guard common triggers for performance.
-    if (![' ', 'Tab', 'Enter'].includes(event.key) && !(event.code === 'Space' && (event.ctrlKey || event.metaKey))) {
-      return null;
+  private matchesTriggerKey(event: KeyboardEvent): boolean {
+    switch (this.triggerMode) {
+      case 'immediate':
+        return false; // handled via processInputEvent
+      case 'tab':
+        return event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey;
+      case 'enter':
+        return event.key === 'Enter' && !event.ctrlKey && !event.altKey && !event.metaKey;
+      case 'ctrlSpace':
+        return event.code === 'Space' && (event.ctrlKey || event.metaKey);
+      case 'space':
+      default:
+        return event.key === ' ' && !event.ctrlKey && !event.altKey && !event.metaKey;
     }
-    // contentEditable support
+  }
+
+  private findMatch(lastWord: string): RawSnippet | undefined {
+    if (!lastWord) return undefined;
+    return this.snippets.find((s) => {
+      if (this.caseSensitive) return s.shortcut === lastWord;
+      return s.shortcut.toLowerCase() === lastWord.toLowerCase();
+    });
+  }
+
+  processKeyEvent(
+    event: KeyboardEvent,
+    target: HTMLInputElement | HTMLTextAreaElement | HTMLElement
+  ): RawSnippet | null {
+    if (!this.enabled || !this.domainAllowed) return null;
+    if (event.isComposing || event.keyCode === 229) return null;
+    if (!this.matchesTriggerKey(event)) return null;
+
+    return this.tryExpand(target, event);
+  }
+
+  processInputEvent(
+    event: Event,
+    target: HTMLInputElement | HTMLTextAreaElement | HTMLElement
+  ): RawSnippet | null {
+    if (!this.enabled || !this.domainAllowed) return null;
+    if (this.triggerMode !== 'immediate') return null;
+    if ((event as InputEvent).isComposing) return null;
+
+    return this.tryExpand(target);
+  }
+
+  private tryExpand(
+    target: HTMLInputElement | HTMLTextAreaElement | HTMLElement,
+    keyEvent?: KeyboardEvent
+  ): RawSnippet | null {
+    if (!target) return null;
+
     if ((target as HTMLElement).isContentEditable && typeof (target as any).value !== 'string') {
-      return this.processContentEditable(event, target as HTMLElement);
+      return this.processContentEditable(keyEvent, target as HTMLElement);
     }
-    if (!target || typeof (target as any).value !== 'string') return null;
+
+    if (typeof (target as any).value !== 'string') return null;
 
     const inputEl = target as HTMLInputElement | HTMLTextAreaElement;
-    if (typeof inputEl.value !== 'string') return null; // extra guard
-    const cursorPos = typeof inputEl.selectionStart === 'number' && inputEl.selectionStart != null
-      ? inputEl.selectionStart
-      : inputEl.value.length;
-    // Defensive: clamp cursorPos
+    const cursorPos =
+      typeof inputEl.selectionStart === 'number' && inputEl.selectionStart != null
+        ? inputEl.selectionStart
+        : inputEl.value.length;
     const safePos = Math.min(Math.max(0, cursorPos), inputEl.value.length);
+
     let textBeforeCursor = '';
     try {
       textBeforeCursor = inputEl.value.substring(0, safePos);
     } catch {
-      return null; // Avoid throwing inside content script
+      return null;
     }
+
     const parts = textBeforeCursor.split(/\s+/);
     const lastWord = parts.length ? parts[parts.length - 1] : '';
-    if (!lastWord) return null;
-
-    const match = this.snippets.find(s => {
-      if (this.caseSensitive) return s.shortcut === lastWord;
-      return s.shortcut.toLowerCase() === lastWord.toLowerCase();
-    });
+    const match = this.findMatch(lastWord);
     if (!match) return null;
 
-    event.preventDefault();
-    this.expandPlainInput(inputEl, cursorPos, lastWord.length, match);
+    keyEvent?.preventDefault();
+    this.expandPlainInput(inputEl, safePos, lastWord.length, match);
     return match;
   }
 
-  private expandPlainInput(target: HTMLInputElement | HTMLTextAreaElement, cursorPos: number, shortcutLength: number, snippet: RawSnippet) {
+  private expandPlainInput(
+    target: HTMLInputElement | HTMLTextAreaElement,
+    cursorPos: number,
+    shortcutLength: number,
+    snippet: RawSnippet
+  ) {
     const safeCursor = Math.min(Math.max(0, cursorPos), target.value.length);
     const startIdx = Math.max(0, safeCursor - shortcutLength);
     const beforeShortcut = target.value.slice(0, startIdx);
@@ -89,16 +144,19 @@ export class TextExpansionEngine {
         newCursor = beforeShortcut.length + resolved.cursorIndex;
       }
       target.setSelectionRange(newCursor, newCursor);
-    } catch {/* ignore selection errors */}
+    } catch {
+      // ignore selection errors on unsupported input types
+    }
     target.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
-  // --- contentEditable support ---
-  private processContentEditable(event: KeyboardEvent, el: HTMLElement): RawSnippet | null {
+  private processContentEditable(
+    keyEvent: KeyboardEvent | undefined,
+    el: HTMLElement
+  ): RawSnippet | null {
     const selection = document.getSelection();
     if (!selection || selection.rangeCount === 0) return null;
     const range = selection.getRangeAt(0);
-    // Build text up to caret within the element (simplistic approach)
     const preCaretRange = range.cloneRange();
     preCaretRange.selectNodeContents(el);
     preCaretRange.setEnd(range.endContainer, range.endOffset);
@@ -108,29 +166,28 @@ export class TextExpansionEngine {
     } catch {
       return null;
     }
+
     const parts = textBeforeCursor.split(/\s+/);
     const lastWord = parts.length ? parts[parts.length - 1] : '';
-    if (!lastWord) return null;
-    const match = this.snippets.find(s => {
-      if (this.caseSensitive) return s.shortcut === lastWord;
-      return s.shortcut.toLowerCase() === lastWord.toLowerCase();
-    });
+    const match = this.findMatch(lastWord);
     if (!match) return null;
-    event.preventDefault();
+
+    keyEvent?.preventDefault();
     this.expandContentEditable(el, range, lastWord, match);
     return match;
   }
 
-  private expandContentEditable(root: HTMLElement, caretRange: Range, shortcut: string, snippet: RawSnippet) {
+  private expandContentEditable(
+    root: HTMLElement,
+    caretRange: Range,
+    shortcut: string,
+    snippet: RawSnippet
+  ) {
     try {
-      // Replace the shortcut preceding the caret
       const selection = document.getSelection();
       if (!selection) return;
-      // Move range start back by shortcut length
       const range = caretRange.cloneRange();
-      // Defensive: ensure endContainer is a text node; if not, create one
       if (range.endContainer.nodeType !== Node.TEXT_NODE) {
-        // Insert a text node at caret for consistent manipulation
         const txt = document.createTextNode('');
         range.insertNode(txt);
         range.setStart(txt, 0);
@@ -140,10 +197,8 @@ export class TextExpansionEngine {
       const endOffset = range.endOffset;
       const existingText = endNode.data;
       const startOffset = Math.max(0, endOffset - shortcut.length);
-      // Verify the segment actually matches the shortcut (case-insensitive)
       const segment = existingText.slice(startOffset, endOffset);
       if (segment.toLowerCase() !== shortcut.toLowerCase()) {
-        // Fallback: scan backward for whitespace
         const wsIndex = existingText.lastIndexOf(' ', endOffset - 1);
         const fallbackStart = wsIndex === -1 ? 0 : wsIndex + 1;
         range.setStart(endNode, fallbackStart);
@@ -154,7 +209,6 @@ export class TextExpansionEngine {
       const resolved = this.placeholderResolver.resolve(snippet.content, {});
       const node = document.createTextNode(resolved.text);
       range.insertNode(node);
-      // Collapse after inserted content
       if (typeof resolved.cursorIndex === 'number') {
         range.setStart(node, Math.min(resolved.cursorIndex, node.data.length));
         range.collapse(true);
@@ -163,8 +217,9 @@ export class TextExpansionEngine {
       }
       selection.removeAllRanges();
       selection.addRange(range);
-      // Dispatch synthetic input event for frameworks listening
       root.dispatchEvent(new InputEvent('input', { bubbles: true }));
-    } catch {/* swallow errors to avoid breaking host page */}
+    } catch {
+      // swallow errors to avoid breaking host page
+    }
   }
 }

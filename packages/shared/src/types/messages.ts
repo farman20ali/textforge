@@ -32,6 +32,7 @@ export interface StoredSnippet {
   description?: string;
   tags?: string[];
   folder?: string;
+  favorite?: boolean;
   usageCount?: number;
   lastUsed?: number;
   createdAt?: number;
@@ -44,8 +45,8 @@ export type BackgroundRequest =
   | { type: 'GET_CONFIG' }
   | { type: 'UPDATE_CONFIG'; payload: ExtensionConfig }
   | { type: 'GET_STATS' }
-  | { type: 'CREATE_SNIPPET'; payload: { shortcut: string; content: string; description?: string; tags?: string[]; folder?: string } }
-  | { type: 'UPDATE_SNIPPET'; payload: { id: string; updates: Partial<{ shortcut: string; content: string; description?: string; tags?: string[]; folder?: string }> } }
+  | { type: 'CREATE_SNIPPET'; payload: { shortcut: string; content: string; description?: string; tags?: string[]; folder?: string; favorite?: boolean } }
+  | { type: 'UPDATE_SNIPPET'; payload: { id: string; updates: Partial<{ shortcut: string; content: string; description?: string; tags?: string[]; folder?: string; favorite?: boolean }> } }
   | { type: 'DELETE_SNIPPET'; payload: { id: string } }
   | { type: 'UPDATE_USAGE'; payload?: { snippetId?: string }; snippetId?: string }
   | { type: 'EXPORT_SNIPPETS' }
@@ -54,7 +55,12 @@ export type BackgroundRequest =
   | { type: 'SYNC_NOW' }
   | { type: 'GET_VARIABLES' }
   | { type: 'UPSERT_VARIABLE'; payload: { name: string; value?: string } }
-  | { type: 'DELETE_VARIABLE'; payload: { name: string } };
+  | { type: 'DELETE_VARIABLE'; payload: { name: string } }
+  | { type: 'GET_SITE_PERMISSIONS' }
+  | { type: 'SYNC_SITE_PERMISSIONS'; payload?: { origins?: string[] } }
+  | { type: 'GET_PRIVACY_SUMMARY' }
+  | { type: 'RECORD_BACKUP' }
+  | { type: 'DELETE_ALL_DATA' };
 
 export type BackgroundResponse<T = any> =
   | { success: true; data?: T }
