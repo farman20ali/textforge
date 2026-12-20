@@ -3,7 +3,7 @@
 - **Tag:** `v1.0.1`
 - **Version:** `1.0.1`
 - **Date:** 2026-12-20
-- **Commit:** `209f7de`
+- **Commit:** `920aaba`
 - **Publisher:** alienhub
 - **License:** Apache-2.0
 
@@ -29,12 +29,12 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.1.zip` | Chrome Web Store / Edge Add-ons | 43.29 KB (44334 bytes) | `eb6e179e55b3ea2cbaf256454390aded104952ba400448410374242f1f935492` |
-| `textforge-firefox-v1.0.1.zip` | Firefox Add-ons (AMO) | 43.35 KB (44388 bytes) | `42e668eb7bfd0d7f8011a56f3a3f06e4bad95f7a745e358f919825eeff8f28cc` |
+| `textforge-chrome-v1.0.1.zip` | Chrome Web Store / Edge Add-ons | 43.29 KB (44334 bytes) | `fd0a580017b24158524ed77024574bf61cc31b1c8a5841845560357e4d822945` |
+| `textforge-firefox-v1.0.1.zip` | Firefox Add-ons (AMO) | 43.35 KB (44388 bytes) | `eeb49b01b5ace41774160c35cd575c99d3bede3345401d94e81e357025fe6516` |
 
 ## Commits Included
 
-- chore(deps): bump the actions group with 3 updates (#12) (209f7de)
+- chore(deps): bump the npm-minor-and-patch group with 3 updates (#18) (920aaba)
 
 ## Verify Locally from Source
 
