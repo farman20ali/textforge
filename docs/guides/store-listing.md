@@ -13,6 +13,7 @@ Repository: `https://github.com/farman20ali/textforge`
   `TextForge provides local-first text expansion and snippet management so users can define shortcuts and expand frequently used text on websites they approve.`
 - **Privacy Policy URL:** `https://farman20ali.github.io/textforge/privacy.html`
 - **Homepage / Support URL:** `https://farman20ali.github.io/textforge/` / `https://github.com/farman20ali/textforge/issues`
+- **Chrome Web Store Listing:** `https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm`
 
 > **Policy rule:** Never include competitor brand names anywhere in the title, summary, or description.
 

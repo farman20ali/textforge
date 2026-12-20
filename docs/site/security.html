@@ -4,27 +4,34 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Security &amp; Verification — TextForge by alienhub</title>
+  <meta property="og:image" content="https://farman20ali.github.io/textforge/assets/marquee-banner.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/textforge-logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <nav class="nav">
-      <a class="brand" href="index.html">⚡ TextForge <span style="font-weight:400;color:#64748b;">by alienhub</span></a>
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="assets/textforge-logo.png" alt="TextForge logo" width="30" height="30">
+        <span>TextForge <span class="brand-sub">by alienhub</span></span>
+      </a>
       <div class="nav-links">
         <a href="index.html">Home</a>
         <a href="privacy.html">Privacy Policy</a>
         <a href="security.html">Security &amp; Verification</a>
+        <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
         <a href="https://github.com/farman20ali/textforge">GitHub</a>
       </div>
     </nav>
   </header>
 
   <main>
-    <section class="card" style="margin-bottom:20px;">
+    <section class="card mb-20">
       <h1>Security &amp; Reproducible Builds</h1>
-      <p style="margin-bottom:14px;">TextForge is built to be verified before you trust it.</p>
+      <p class="mb-14">TextForge is built to be verified before you trust it.</p>
       <ul>
-        <li><strong>Zero network policy:</strong> <code>default-src 'self'; script-src 'self'; object-src 'self'; connect-src 'none';</code></li>
+        <li><strong>Zero network policy:</strong> <code>default-src 'self'; script-src 'self'; style-src 'self'; object-src 'self'; connect-src 'none';</code></li>
         <li><strong>Minimal permissions:</strong> No <code>&lt;all_urls&gt;</code> host permissions or static content scripts in the default manifest.</li>
         <li><strong>Trusted input only:</strong> Ignores synthetic DOM events (<code>!event.isTrusted</code>) and IME composition, and blocks password, credit card, and OTP fields.</li>
         <li><strong>CI checks:</strong> Every release is built in GitHub Actions with CodeQL, gitleaks, manifest permission checks, build-provenance attestation, and published SHA-256 checksums.</li>
@@ -33,18 +40,18 @@
 
     <section class="card">
       <h2>Verify a Release Locally</h2>
-      <p style="margin-bottom:12px;">Rebuild from any tagged release and compare the SHA-256 hash against the GitHub Release checksum:</p>
+      <p class="mb-12">Rebuild from any tagged release and compare the SHA-256 hash against the GitHub Release checksum:</p>
       <pre>git clone https://github.com/farman20ali/textforge.git
 cd textforge
-git checkout v1.0.1
+git checkout v1.0.2
 npm install
 npm run release
-sha256sum packages/extension/releases/textforge-chrome-v1.0.1.zip</pre>
+sha256sum packages/extension/releases/textforge-chrome-v1.0.2.zip</pre>
     </section>
   </main>
 
   <footer>
-    TextForge by alienhub · Security advisories: <a href="https://github.com/farman20ali/textforge/security/advisories/new">Report privately on GitHub</a>
+    TextForge by alienhub · <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a> · Security advisories: <a href="https://github.com/farman20ali/textforge/security/advisories/new">Report privately on GitHub</a>
   </footer>
 </body>
 </html>

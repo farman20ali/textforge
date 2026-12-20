@@ -3,31 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TextForge by alienhub — The Text Expander You Can Audit</title>
+  <title>TextForge by alienhub — Local-First Text Expander</title>
+  <meta name="description" content="Free, open-source, local-first text expander by alienhub. Unlimited shortcuts, dynamic placeholders, per-site permissions, and zero tracking.">
+  <meta property="og:title" content="TextForge by alienhub — Local-First Text Expander">
+  <meta property="og:description" content="Type less and expand anywhere with unlimited local snippets, dynamic dates &amp; variables, Quick Palette (Ctrl+Shift+F), and zero network requests.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://farman20ali.github.io/textforge/">
+  <meta property="og:image" content="https://farman20ali.github.io/textforge/assets/marquee-banner.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/textforge-logo.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header>
     <nav class="nav">
-      <a class="brand" href="index.html">⚡ TextForge <span style="font-weight:400;color:#64748b;">by alienhub</span></a>
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="assets/textforge-logo.png" alt="TextForge logo" width="30" height="30">
+        <span>TextForge <span class="brand-sub">by alienhub</span></span>
+      </a>
       <div class="nav-links">
         <a href="index.html">Home</a>
         <a href="privacy.html">Privacy Policy</a>
         <a href="security.html">Security &amp; Verification</a>
+        <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
         <a href="https://github.com/farman20ali/textforge">GitHub</a>
       </div>
     </nav>
   </header>
 
   <main>
+    <section class="banner-card">
+      <img
+        class="banner-img"
+        src="assets/marquee-banner.jpg"
+        alt="TextForge by ALIENHUB — Type Less. Expand Anywhere. Local-First Snippets, Dynamic Placeholders, Zero Tracking."
+        width="1400"
+        height="560"
+      >
+    </section>
+
     <section class="hero">
-      <span class="badge">Apache-2.0 Open Source · Zero Network Requests</span>
-      <h1>The free, local-first text expander you can audit.</h1>
+      <div class="hero-top">
+        <img class="hero-icon" src="assets/textforge-logo.png" alt="TextForge extension icon" width="64" height="64">
+        <div>
+          <span class="badge">Apache-2.0 Open Source · Zero Network Requests</span>
+          <h1>The free, local-first text expander you can audit.</h1>
+        </div>
+      </div>
       <p class="lead">
-        Create unlimited snippets with dynamic dates, variables, and cursor placement. Everything stays in your browser's local storage, with per-site permissions you control.
+        Create unlimited snippets with dynamic dates, variables, and cursor placement. Expand with Space, Tab, Enter, Ctrl+Space, Immediate mode, or Quick Palette (<code>Ctrl+Shift+F</code>) — everything stays locally in your browser with per-site permissions you control.
       </p>
       <div class="cta-row">
-        <a class="btn" href="https://github.com/farman20ali/textforge/releases">Download / Releases</a>
+        <a class="btn btn-store" href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Install from Chrome Web Store</a>
+        <a class="btn btn-secondary" href="https://github.com/farman20ali/textforge/releases">GitHub Releases (.zip)</a>
         <a class="btn btn-secondary" href="security.html">Verify Build &amp; Checksums</a>
         <a class="btn btn-secondary" href="https://github.com/farman20ali/textforge">Inspect Source Code</a>
       </div>
@@ -36,6 +64,26 @@
     <div class="notice">
       <strong>Chrome Enhanced Safe Browsing Notice:</strong> Chrome displays a new-publisher notice for extensions from recently created publisher accounts regardless of code quality. TextForge makes <strong>zero network requests</strong> (enforced by <code>connect-src 'none'</code>), requests <strong>no all-sites permission at install</strong>, and publishes reproducible source code and SHA-256 checksums for every release.
     </div>
+
+    <section class="card showcase">
+      <img
+        class="showcase-img"
+        src="assets/promo-tile.jpg"
+        alt="TextForge by ALIENHUB promo tile — Type Less. Do More."
+        width="440"
+        height="280"
+      >
+      <div>
+        <h2>Built by alienhub for Speed &amp; Privacy</h2>
+        <p>Every piece of TextForge connects cleanly from the Chrome Web Store package back to this auditable open-source repository.</p>
+        <ul class="showcase-list">
+          <li><strong>Quick Palette &amp; Omnibox:</strong> Search with <code>Ctrl+Shift+F</code> or type <code>tf &lt;query&gt;</code> in Chrome's address bar.</li>
+          <li><strong>1-Key Undo &amp; Rich Editors:</strong> Press <code>Ctrl+Z</code> to revert an expansion; works in plain inputs and multi-line rich editors.</li>
+          <li><strong>Case Modes:</strong> Choose Ignore Case (default), Propagate Case, or Strict Case matching in Settings.</li>
+          <li><strong>Import &amp; Export:</strong> Move snippets via JSON, CSV, or Espanso YAML anytime.</li>
+        </ul>
+      </div>
+    </section>
 
     <section class="grid">
       <div class="card">
@@ -60,16 +108,16 @@
         </thead>
         <tbody>
           <tr><td>Unlimited local snippets &amp; variables</td><td>Free forever</td></tr>
-          <tr><td>Dynamic placeholders (<code>{{date}}</code>, <code>{{time}}</code>, <code>{{uuid}}</code>, <code>{{cursor}}</code>)</td><td>Free forever</td></tr>
+          <tr><td>Dynamic placeholders (<code>{{date}}</code>, <code>{{time}}</code>, <code>{{uuid}}</code>, <code>{{cursor}}</code>, <code>{{page:title}}</code>)</td><td>Free forever</td></tr>
           <tr><td>Per-site permissions &amp; domain allow/block lists</td><td>Free forever</td></tr>
-          <tr><td>JSON export, import &amp; local backup reminders</td><td>Free forever</td></tr>
+          <tr><td>JSON, CSV &amp; YAML import/export with local backup reminders</td><td>Free forever</td></tr>
         </tbody>
       </table>
     </section>
   </main>
 
   <footer>
-    TextForge by alienhub · Licensed under Apache-2.0 · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/farman20ali/textforge/issues">Support</a>
+    TextForge by alienhub · Licensed under Apache-2.0 · <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/farman20ali/textforge/issues">Support</a>
   </footer>
 </body>
 </html>

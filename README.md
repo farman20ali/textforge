@@ -4,11 +4,13 @@
 [![Pages](https://github.com/farman20ali/textforge/actions/workflows/pages.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/pages.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-indigo.svg)](LICENSE)
 
+![TextForge by alienhub](docs/store-assets/marquee_promo_1400_560.jpg)
+
 By **alienhub** · **The open-source, local-first text expander you can audit.**
 
 Create unlimited text shortcuts with dynamic placeholders and reusable variables—stored locally in your browser with zero tracking, zero network requests (`connect-src 'none'`), and strict per-site permissions.
 
-🌐 **[Project Site & Privacy Policy](https://farman20ali.github.io/textforge/)** · 🔒 **[Security & Reproducible Builds](https://farman20ali.github.io/textforge/security.html)**
+🧩 **[Install on Chrome Web Store](https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm)** · 🌐 **[Project Site & Privacy Policy](https://farman20ali.github.io/textforge/)** · 🔒 **[Security & Reproducible Builds](https://farman20ali.github.io/textforge/security.html)**
 
 ## Current Features
 
