@@ -1,4 +1,4 @@
-# 🛠️ Quick Reference - Development Commands
+# Quick Reference — Development Commands
 
 ## Setup & Installation
 
@@ -6,154 +6,60 @@
 # Windows
 scripts\setup-windows.bat
 
-# Linux/macOS
+# Linux / macOS
 chmod +x scripts/setup-linux.sh && ./scripts/setup-linux.sh
 
-# Manual
-npm install
+# Manual (CI / reproducible)
+npm ci
 ```
 
-## Development
+## Development & Verification
 
 ```bash
-# Start development (watch mode)
-npm run dev
-
-# Build for production
-npm run build
-
-# Validate extension
-npm run validate
-
-# Complete release (build + validate + package)
-npm run release
+npm run dev            # Watch mode (rebuilds extension on changes)
+npm run build          # Build @textforge/shared and @textforge/extension
+npm run lint           # Run ESLint across all workspaces
+npm run lint:fix       # Auto-fix ESLint issues
+npm run format         # Format files with Prettier
+npm test               # Run Jest unit tests across all workspaces
+npm run validate       # Verify dist/ files, connect-src 'none' CSP, and zero <all_urls>
 ```
 
-## Packaging
+## Versioning & Releases
 
 ```bash
-# Package both Chrome & Firefox
-npm run package:extension
+npm run version:patch          # Bump patch version across manifests & shared constants
+npm run version:set -- 1.0.2   # Set an explicit semver version
+npm run release                # Build + validate + package Chrome & Firefox zips
+npm run release:doc            # Generate/update docs/release/release_doc_v<version>.md
 
-# Package Chrome only
-cd packages/extension && npm run package:chrome
-
-# Package Firefox only
-cd packages/extension && npm run package:firefox
+# Target-specific zip packaging
+npm run package:chrome
+npm run package:firefox
 ```
 
-## Testing
+### Automated Tag Release (GitHub Actions)
+
+Pushing a semver tag (`v*.*.*`) triggers [`.github/workflows/release.yml`](../../.github/workflows/release.yml):
 
 ```bash
-# Lint code
-npm run lint
-
-# Fix lint issues
-npm run lint:fix
-
-# Format code
-npm run format
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
-## Local Development
+This automatically runs `lint`, `test`, `release`, generates `SHA256SUMS.txt` and `docs/release/release_doc_v1.0.1.md`, commits the release doc back to the default branch, attests build provenance, and publishes the GitHub Release.
 
-```bash
-# Load extension in Chrome:
-1. Open chrome://extensions/
-2. Enable "Developer mode"
-3. Click "Load unpacked"
-4. Select packages/extension/dist
+## Output Locations
 
-# Load extension in Microsoft Edge:
-1. Open edge://extensions/
-2. Enable "Developer mode"
-3. Click "Load unpacked"
-4. Select packages/extension/dist
-
-# Reload after changes:
-- Click reload icon on chrome://extensions/
-- Or run: npm run build
+```text
+packages/extension/dist/       → Unpacked extension (load in chrome://extensions/)
+packages/extension/releases/   → Store upload zips (Chrome/Edge & Firefox)
+docs/release/                  → Release documents (release_doc_vX.Y.Z.md)
 ```
-
-## File Locations
-
-```
-packages/extension/dist/          → Unpacked extension (for testing)
-packages/extension/releases/      → Packaged zips (for store upload; not direct install)
-packages/extension/public/        → Static files (manifest, icons, CSS)
-packages/extension/src/           → Source code (TypeScript)
-```
-
-## Common Workflows
-
-### Make a Quick Change
-```bash
-npm run dev              # Start watch mode
-# Edit files
-# Extension auto-rebuilds
-# Reload extension in Chrome
-```
-
-### Prepare for Publishing
-```bash
-# 1. Update version in manifest.json
-# 2. Build and package
-npm run release
-
-# 3. Test the packaged extension
-# Load packages/extension/dist in Chrome
-
-# 4. Upload to Chrome Web Store
-# Use packages/extension/releases/*.zip
-```
-
-### Debug Issues
-```bash
-# Check for build errors
-npm run build
-
-# Validate extension structure
-npm run validate
-
-# Check console for runtime errors
-# Open Chrome DevTools on extension pages
-```
-
-## Troubleshooting
-
-**Extension not updating after changes?**
-- Reload extension on chrome://extensions/
-- Hard refresh: remove and re-add unpacked extension
-
-**Build errors?**
-```bash
-# Clean and rebuild
-rm -rf packages/*/node_modules
-rm -rf packages/*/dist
-npm install
-npm run build
-```
-
-**Package script not working?**
-- Ensure archiver is installed: `cd packages/extension && npm install archiver`
-- Check Node.js version: `node -v` (need 18+)
-
-**Cannot load unpacked extension?**
-- Check manifest.json syntax
-- Run validation: `npm run validate`
-- Check Chrome console for specific errors
-
-**Seeing “Not enhanced web browser extension” while installing?**
-- End users generally cannot install from `releases/*.zip` directly.
-- For local testing, use Developer mode → Load unpacked and pick `packages/extension/dist`.
-
-**Seeing “Proceed with caution… not trusted by Enhanced Safe Browsing” (Chrome)?**
-- This is expected for extensions installed outside the Chrome Web Store (including unpacked/dev installs).
-- For end users, publish via the Chrome Web Store to avoid this warning.
-- If Chrome blocks install on a dev machine, switch Safe Browsing to Standard at `chrome://settings/security`.
 
 ## See Also
 
-- [README](../../README.md) - Project overview
-- [Product Strategy & Roadmap](../strategy/product-strategy-and-roadmap.md) - Strategy and phased roadmap
-- [Publishing Guide](publishing.md) - Chrome Web Store publishing guide
+- [README](../../README.md)
+- [Setup Guide](setup.md)
+- [Publishing Guide](publishing.md)
+- [Product Strategy & Roadmap](../strategy/product-strategy-and-roadmap.md)

@@ -21,6 +21,7 @@
     "format": "prettier --write \"packages/*/src/**/*.{ts,tsx,js,jsx,json,css,html}\"",
     "package:extension": "npm --workspace=@textforge/extension run package",
     "validate": "node scripts/validate-extension.js",
+    "release:doc": "node scripts/generate-release-doc.js",
     "release": "npm run build && npm run validate && npm run package:extension",
     "version:set": "node scripts/bump-version.js",
     "version:patch": "node scripts/bump-version.js patch"
