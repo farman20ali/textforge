@@ -287,6 +287,38 @@ input[readonly] {
     gap: 14px;
 }
 
+.starter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.starter-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+    font-size: 13px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.starter-chip:hover {
+    border-color: #4f46e5;
+    background: #eef2ff;
+}
+
+.starter-chip input {
+    width: 15px;
+    height: 15px;
+    margin: 0;
+    accent-color: #4f46e5;
+}
+
 code {
     background: #f1f5f9;
     padding: 2px 5px;

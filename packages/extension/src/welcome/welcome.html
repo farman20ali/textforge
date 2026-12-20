@@ -15,11 +15,11 @@
         <div class="features">
             <div class="feature">
                 <span class="feature-icon">🚀</span>
-                <span><strong>Unlimited local snippets</strong> — try typing <code>hello</code> + Space once you enable a site</span>
+                <span><strong>Unlimited local snippets</strong> — type <code>hello</code> + Space, or press <code>Ctrl+Z</code> to undo</span>
             </div>
             <div class="feature">
                 <span class="feature-icon">💡</span>
-                <span><strong>Dynamic placeholders</strong> — <code>{{date}}</code>, <code>{{time}}</code>, <code>{{uuid}}</code>, <code>{{cursor}}</code>, and variables</span>
+                <span><strong>Dynamic placeholders</strong> — <code>{{date:+7d}}</code>, <code>{{time}}</code>, <code>{{uuid}}</code>, <code>{{cursor}}</code>, and variables</span>
             </div>
             <div class="feature">
                 <span class="feature-icon">🔒</span>
@@ -27,8 +27,14 @@
             </div>
             <div class="feature">
                 <span class="feature-icon">⌨️</span>
-                <span><strong>Quick navigation</strong> — <code>Ctrl+Shift+M</code> Manager · <code>Ctrl+Shift+E</code> Toggle · <code>tf</code> in address bar</span>
+                <span><strong>Quick navigation</strong> — <code>Ctrl+Shift+F</code> Quick Palette · <code>Ctrl+Shift+M</code> Manager · <code>tf</code> in address bar</span>
             </div>
+        </div>
+
+        <div class="playground-box">
+            <label for="welcomePlayground">Try It Right Here (Interactive Sandbox)</label>
+            <textarea id="welcomePlayground" placeholder="Type hello then press Space, or type sig then press Space..."></textarea>
+            <div class="playground-hint" id="playgroundHint">Try <code>hello</code> + Space or <code>sig</code> + Space. Press <code>Ctrl+Z</code> right after to undo.</div>
         </div>
 
         <div class="permission-box">

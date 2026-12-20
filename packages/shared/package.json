@@ -1,6 +1,6 @@
 {
   "name": "@textforge/shared",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shared utilities, types, and branding for TextForge",
   "author": "alienhub",
   "license": "Apache-2.0",

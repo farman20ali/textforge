@@ -1,10 +1,14 @@
-import { insertMultilineTextAtRange } from '../src/modules/expansion/contentEditableHelper';
+import {
+  getTextBeforeCaret,
+  insertMultilineTextAtRange,
+} from '../src/modules/expansion/contentEditableHelper';
 
 describe('contentEditableHelper.insertMultilineTextAtRange', () => {
   const createdNodes: any[] = [];
 
   beforeEach(() => {
     createdNodes.length = 0;
+    (globalThis as any).Node = { ELEMENT_NODE: 1, TEXT_NODE: 3 };
     (globalThis as any).document = {
       createDocumentFragment() {
         const frag: any = {
@@ -108,5 +112,34 @@ describe('contentEditableHelper.insertMultilineTextAtRange', () => {
     expect(selection.ranges[0].startNode.data).toBe('My name is ');
     expect(selection.ranges[0].startOffset).toBe(2);
     expect(selection.ranges[0].collapsed).toBe(true);
+  });
+
+  test('getTextBeforeCaret omits synthetic trailing newline on the open caret block', () => {
+    const firstBlock = {
+      nodeType: 1,
+      tagName: 'DIV',
+      childNodes: [{ nodeType: 3, textContent: 'First line' }],
+    };
+    const openCaretBlock = {
+      nodeType: 1,
+      tagName: 'DIV',
+      childNodes: [{ nodeType: 3, textContent: 'hello' }],
+    };
+    const root: any = { nodeType: 1, tagName: 'DIV' };
+    const caretRange: any = {
+      endContainer: openCaretBlock.childNodes[0],
+      endOffset: 5,
+      cloneRange() {
+        return {
+          selectNodeContents: jest.fn(),
+          setEnd: jest.fn(),
+          cloneContents() {
+            return { childNodes: [firstBlock, openCaretBlock] };
+          },
+        };
+      },
+    };
+
+    expect(getTextBeforeCaret(root, caretRange)).toBe('First line\nhello');
   });
 });

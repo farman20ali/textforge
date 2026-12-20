@@ -1,6 +1,6 @@
 {
   "name": "textforge",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Open-source, local-first text expansion browser extension",
   "private": true,
   "workspaces": [

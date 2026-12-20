@@ -1,4 +1,8 @@
 // Manager JavaScript
+import {
+  parseImportedSnippets,
+  serializeSnippetsToCsv,
+} from '../modules/importExport/ImportExportModule';
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -15,9 +19,12 @@ class SnippetManager {
     this.filteredSnippets = [];
     this.currentFolder = 'all';
     this.currentTag = null;
+    this.sortBy = 'updated';
     this.variables = [];
     this.editingId = null;
     this.isSavingSnippet = false;
+    this.hasLoadedOnce = false;
+    this.loadRequestId = 0;
     this.pendingEditId = null;
     this.pendingCreate = false;
     this.init();
@@ -76,12 +83,29 @@ class SnippetManager {
 
   setupEventListeners() {
     const searchInput = document.getElementById('search-input');
-    searchInput.addEventListener('input', this.handleSearch.bind(this));
+    const clearBtn = document.getElementById('clear-search-btn');
+    searchInput.addEventListener('input', () => {
+      clearBtn?.classList.toggle('hidden', !searchInput.value);
+      this.handleSearch();
+    });
+    clearBtn?.addEventListener('click', () => {
+      searchInput.value = '';
+      clearBtn.classList.add('hidden');
+      this.handleSearch();
+      searchInput.focus();
+    });
+
+    document.getElementById('sort-select')?.addEventListener('change', (e) => {
+      this.sortBy = e.target.value || 'updated';
+      this.applyCurrentFilters();
+      this.renderSnippets();
+    });
 
     document.getElementById('new-snippet-btn').addEventListener('click', this.showCreateModal.bind(this));
     document.getElementById('create-first-snippet').addEventListener('click', this.showCreateModal.bind(this));
     document.getElementById('import-btn').addEventListener('click', this.handleImport.bind(this));
     document.getElementById('export-btn').addEventListener('click', this.handleExport.bind(this));
+    document.getElementById('export-csv-btn')?.addEventListener('click', this.handleExportCsv.bind(this));
     document.getElementById('settings-btn').addEventListener('click', this.openSettings.bind(this));
 
     document.getElementById('modal-close').addEventListener('click', this.hideModal.bind(this));
@@ -92,18 +116,22 @@ class SnippetManager {
     document.addEventListener('click', this.handleFolderClick.bind(this));
 
     document.addEventListener('click', (e) => {
-      const target = e.target;
-      if (target.classList?.contains('favorite-btn')) {
-        const snippetId = target.getAttribute('data-id');
+      const btn = e.target?.closest?.(
+        '.copy-snippet-btn, .favorite-btn, .edit-btn, .duplicate-btn, .delete-btn'
+      );
+      if (!btn) return;
+      const snippetId = btn.getAttribute('data-id');
+      if (!snippetId) return;
+
+      if (btn.classList.contains('copy-snippet-btn')) {
+        this.copyResolvedSnippet(snippetId, btn);
+      } else if (btn.classList.contains('favorite-btn')) {
         this.toggleFavorite(snippetId);
-      } else if (target.classList?.contains('edit-btn')) {
-        const snippetId = target.getAttribute('data-id');
+      } else if (btn.classList.contains('edit-btn')) {
         this.editSnippet(snippetId);
-      } else if (target.classList?.contains('duplicate-btn')) {
-        const snippetId = target.getAttribute('data-id');
+      } else if (btn.classList.contains('duplicate-btn')) {
         this.duplicateSnippet(snippetId);
-      } else if (target.classList?.contains('delete-btn')) {
-        const snippetId = target.getAttribute('data-id');
+      } else if (btn.classList.contains('delete-btn')) {
         this.deleteSnippet(snippetId);
       }
     });
@@ -115,22 +143,52 @@ class SnippetManager {
     });
   }
 
-  async loadSnippets() {
+  async copyResolvedSnippet(id, buttonEl) {
+    const snippet = this.snippets.find((s) => s.id === id);
+    if (!snippet) return;
     try {
-      this.showLoading();
+      const res = await chrome.runtime.sendMessage({
+        type: 'RESOLVE_CONTENT',
+        payload: { content: snippet.content },
+      });
+      const text = res?.success ? res.data.text : snippet.content;
+      await navigator.clipboard.writeText(text);
+      if (buttonEl) {
+        const orig = buttonEl.textContent;
+        buttonEl.textContent = '✔';
+        buttonEl.classList.add('btn-copied');
+        setTimeout(() => {
+          buttonEl.textContent = orig;
+          buttonEl.classList.remove('btn-copied');
+        }, 1200);
+      }
+      this.showToast('Copied resolved snippet', 'success');
+    } catch {
+      this.showToast('Failed to copy snippet', 'error');
+    }
+  }
+
+  async loadSnippets(options = {}) {
+    const reqId = ++this.loadRequestId;
+    const showOverlay = !options.silent && !this.hasLoadedOnce;
+    try {
+      if (showOverlay) this.showLoading();
       const response = await chrome.runtime.sendMessage({ type: 'GET_SNIPPETS' });
+      if (reqId !== this.loadRequestId) return;
       if (response?.success) {
         this.snippets = response.data || [];
+        this.hasLoadedOnce = true;
         this.applyCurrentFilters();
-      } else {
+      } else if (!this.hasLoadedOnce) {
         this.snippets = [];
         this.filteredSnippets = [];
       }
     } catch (error) {
+      if (reqId !== this.loadRequestId) return;
       console.error('Failed to load snippets:', error);
       this.showToast('Failed to load snippets', 'error');
     } finally {
-      this.hideLoading();
+      if (showOverlay) this.hideLoading();
     }
   }
 
@@ -186,6 +244,20 @@ class SnippetManager {
       );
     }
 
+    base.sort((a, b) => {
+      switch (this.sortBy) {
+        case 'usage':
+          return (b.usageCount || 0) - (a.usageCount || 0);
+        case 'shortcut':
+          return String(a.shortcut || '').localeCompare(String(b.shortcut || ''));
+        case 'newest':
+          return (b.createdAt || 0) - (a.createdAt || 0);
+        case 'updated':
+        default:
+          return (b.updatedAt || b.createdAt || 0) - (a.updatedAt || a.createdAt || 0);
+      }
+    });
+
     this.filteredSnippets = base;
   }
 
@@ -210,7 +282,12 @@ class SnippetManager {
       .map((snippet) => {
         const safeId = escapeHtml(snippet.id);
         const safeShortcut = escapeHtml(snippet.shortcut);
+        const safeDesc = snippet.description ? `<div class="snippet-desc">${escapeHtml(snippet.description)}</div>` : '';
         const safeContent = escapeHtml(this.truncateContent(snippet.content || ''));
+        const folderBadge =
+          snippet.folder && snippet.folder !== 'default'
+            ? `<span class="snippet-folder-pill">${escapeHtml(snippet.folder)}</span>`
+            : '';
         const tagsHtml = (snippet.tags || [])
           .map((tag) => `<span class="snippet-tag">${escapeHtml(tag)}</span>`)
           .join('');
@@ -220,14 +297,19 @@ class SnippetManager {
           <div class="snippet-card" data-id="${safeId}">
             <div>
               <div class="snippet-header">
-                <div class="snippet-shortcut">${safeShortcut}</div>
+                <div class="snippet-shortcut-wrap">
+                  <div class="snippet-shortcut">${safeShortcut}</div>
+                  ${folderBadge}
+                </div>
                 <div class="snippet-actions">
+                  <button type="button" class="action-btn copy-snippet-btn" data-id="${safeId}" title="Copy resolved text" aria-label="Copy resolved text">📋</button>
                   <button type="button" class="action-btn favorite-btn ${favClass}" data-id="${safeId}" title="Toggle favorite" aria-label="Toggle favorite">${favIcon}</button>
                   <button type="button" class="action-btn edit-btn" data-id="${safeId}" title="Edit" aria-label="Edit snippet">✏️</button>
-                  <button type="button" class="action-btn duplicate-btn" data-id="${safeId}" title="Duplicate" aria-label="Duplicate snippet">📋</button>
+                  <button type="button" class="action-btn duplicate-btn" data-id="${safeId}" title="Duplicate" aria-label="Duplicate snippet">📄</button>
                   <button type="button" class="action-btn delete-btn" data-id="${safeId}" title="Delete" aria-label="Delete snippet">🗑️</button>
                 </div>
               </div>
+              ${safeDesc}
               <div class="snippet-content">${safeContent}</div>
             </div>
             <div class="snippet-footer">
@@ -271,6 +353,7 @@ class SnippetManager {
     setCount('work-count', this.snippets.filter((s) => s.folder === 'work').length);
     setCount('personal-count', this.snippets.filter((s) => s.folder === 'personal').length);
     setCount('templates-count', this.snippets.filter((s) => s.folder === 'templates').length);
+    setCount('imported-count', this.snippets.filter((s) => s.folder === 'imported').length);
     setCount('total-snippets', this.snippets.length);
   }
 
@@ -324,8 +407,8 @@ class SnippetManager {
   }
 
   truncateContent(content) {
-    if (content.length <= 120) return content;
-    return content.substring(0, 120) + '...';
+    if (content.length <= 160) return content;
+    return content.substring(0, 160) + '...';
   }
 
   setFolderSelectValue(folder) {
@@ -342,25 +425,53 @@ class SnippetManager {
     select.value = target;
   }
 
+  updateContentMetrics() {
+    const metricsEl = document.getElementById('content-metrics');
+    const contentEl = document.getElementById('snippet-content');
+    if (!metricsEl || !contentEl) return;
+    const val = contentEl.value || '';
+    const lines = val ? val.split(/\r?\n/).length : 1;
+    metricsEl.textContent = `${val.length} chars · ${lines} ${lines === 1 ? 'line' : 'lines'}`;
+  }
+
   showCreateModal() {
     this.editingId = null;
+    this.isSavingSnippet = false;
     document.getElementById('modal-title').textContent = 'Create New Snippet';
     document.getElementById('snippet-form').reset();
     this.setFolderSelectValue('default');
     const sc = document.getElementById('snippet-shortcut');
     sc.classList.remove('field-error');
     this.removeFieldErrorMsg(sc);
+    const saveBtn = document.getElementById('save-btn');
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Snippet';
+    }
     document.getElementById('snippet-modal').classList.remove('hidden');
+    this.updateContentMetrics();
     this.validatePlaceholdersLive();
     const panel = document.getElementById('preview-panel');
     if (panel) {
       panel.classList.add('hidden');
       panel.textContent = '';
     }
+    sc.focus();
   }
 
   hideModal() {
     this.editingId = null;
+    this.isSavingSnippet = false;
+    const sc = document.getElementById('snippet-shortcut');
+    if (sc) {
+      sc.classList.remove('field-error');
+      this.removeFieldErrorMsg(sc);
+    }
+    const saveBtn = document.getElementById('save-btn');
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Snippet';
+    }
     document.getElementById('snippet-modal').classList.add('hidden');
     document.getElementById('var-autocomplete')?.classList.add('hidden');
   }
@@ -424,7 +535,7 @@ class SnippetManager {
           wasEditing ? 'Snippet updated!' : 'Snippet created successfully!',
           'success'
         );
-        await this.loadSnippets();
+        await this.loadSnippets({ silent: true });
         await this.loadStats();
         this.renderSnippets();
         this.renderTags();
@@ -470,19 +581,36 @@ class SnippetManager {
   }
 
   async editSnippet(id) {
-    const snippet = this.snippets.find((s) => s.id === id);
+    let snippet = this.snippets.find((s) => s.id === id);
+    if (!snippet) {
+      await this.loadSnippets({ silent: true });
+      snippet = this.snippets.find((s) => s.id === id);
+    }
     if (!snippet) return;
 
+    this.isSavingSnippet = false;
+    this.editingId = id;
+
+    const sc = document.getElementById('snippet-shortcut');
+    sc.classList.remove('field-error');
+    this.removeFieldErrorMsg(sc);
+    const saveBtn = document.getElementById('save-btn');
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = 'Save Snippet';
+    }
+
     document.getElementById('modal-title').textContent = 'Edit Snippet';
-    document.getElementById('snippet-shortcut').value = snippet.shortcut;
+    sc.value = snippet.shortcut;
     document.getElementById('snippet-content').value = snippet.content;
     document.getElementById('snippet-description').value = snippet.description || '';
     document.getElementById('snippet-tags').value = (snippet.tags || []).join(', ');
     this.setFolderSelectValue(snippet.folder || 'default');
 
-    this.editingId = id;
     document.getElementById('snippet-modal').classList.remove('hidden');
+    this.updateContentMetrics();
     this.validatePlaceholdersLive();
+    sc.focus();
 
     const panel = document.getElementById('preview-panel');
     if (panel && !panel.classList.contains('hidden')) {
@@ -584,7 +712,7 @@ class SnippetManager {
 
       if (response?.success) {
         this.showToast('Snippet deleted successfully!', 'success');
-        await this.loadSnippets();
+        await this.loadSnippets({ silent: true });
         await this.loadStats();
         this.renderSnippets();
         this.renderTags();
@@ -600,7 +728,7 @@ class SnippetManager {
   async handleImport() {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = '.json';
+    input.accept = '.json,.csv,.yml,.yaml';
 
     input.onchange = async (e) => {
       const file = e.target.files[0];
@@ -608,14 +736,10 @@ class SnippetManager {
 
       try {
         const text = await file.text();
-        const parsed = JSON.parse(text);
-        const list = Array.isArray(parsed)
-          ? parsed
-          : Array.isArray(parsed?.snippets)
-            ? parsed.snippets
-            : null;
-        if (!list) {
-          throw new Error('Expected JSON array of snippets');
+        const list = parseImportedSnippets(file.name, text);
+        if (!list.length) {
+          this.showToast('No valid snippets found in file', 'error');
+          return;
         }
 
         const response = await chrome.runtime.sendMessage({
@@ -638,8 +762,8 @@ class SnippetManager {
         } else {
           this.showToast('Failed to import snippets', 'error');
         }
-      } catch {
-        this.showToast('Failed to import snippets', 'error');
+      } catch (err) {
+        this.showToast(`Import failed: ${err.message}`, 'error');
       }
     };
 
@@ -663,12 +787,31 @@ class SnippetManager {
         URL.revokeObjectURL(url);
         chrome.runtime.sendMessage({ type: 'RECORD_BACKUP' }).catch(() => {});
 
-        this.showToast('Snippets exported successfully!', 'success');
+        this.showToast('Snippets exported as JSON!', 'success');
       } else {
         this.showToast('Failed to export snippets', 'error');
       }
     } catch {
       this.showToast('Failed to export snippets', 'error');
+    }
+  }
+
+  async handleExportCsv() {
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'EXPORT_SNIPPETS' });
+      if (response?.success) {
+        const csv = serializeSnippetsToCsv(response.data || []);
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `textforge-snippets-${new Date().toISOString().split('T')[0]}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.showToast('Snippets exported as CSV!', 'success');
+      }
+    } catch {
+      this.showToast('Failed to export CSV', 'error');
     }
   }
 
@@ -734,8 +877,8 @@ class SnippetManager {
     let match;
     while ((match = tokenPattern.exec(val)) !== null) {
       const inner = match[0].slice(2, -2).trim();
-      if (/^(date|time|datetime|now|uuid|cursor)$/i.test(inner)) continue;
-      if (/^(date|time|datetime):/i.test(inner)) continue;
+      if (/^(date|time|datetime|now|uuid|cursor|page:title|page:url)$/i.test(inner)) continue;
+      if (/^(date|time|datetime|uppercase|lowercase|capitalize|random|snippet):/i.test(inner)) continue;
       if (/^(var:|config:)/i.test(inner)) continue;
       invalids.push({ token: match[0], index: match.index });
     }
@@ -799,6 +942,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (textarea) {
     textarea.addEventListener('input', () => {
+      manager.updateContentMetrics();
       const pos = textarea.selectionStart || 0;
       const before = textarea.value.slice(0, pos);
       const triggerMatch = /{{var:([^{}]*)$/.exec(before);
@@ -815,6 +959,10 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     textarea.addEventListener('keydown', (e) => {
       if (acBox && !acBox.classList.contains('hidden') && e.key === 'Escape') hideAC();
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('snippet-form')?.requestSubmit();
+      }
     });
     textarea.addEventListener('blur', () => setTimeout(hideAC, 150));
   }
@@ -860,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (hint) {
           hint.classList.remove('hidden');
           if (token === '{{date}}') {
-            hint.textContent = 'Default {{date}} => YYYY-MM-DD. Custom: {{date:DD/MM/YYYY}}';
+            hint.textContent = 'Default {{date}} => YYYY-MM-DD. Offset: {{date:+7d}} or {{date:-2w:DD/MM/YYYY}}';
           } else if (token === '{{time}}') {
             hint.textContent = 'Default {{time}} => HH:mm. Custom: {{time:HH:mm:ss}}';
           } else if (token === '{{datetime}}') {
@@ -1262,9 +1410,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  chrome.runtime.onMessage.addListener((msg) => {
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg?.type === 'SNIPPETS_UPDATED') {
-      manager.loadSnippets().then(() => {
+      manager.loadSnippets({ silent: true }).then(() => {
         manager.loadStats();
         manager.renderSnippets();
         manager.renderTags();
@@ -1275,6 +1423,26 @@ document.addEventListener('DOMContentLoaded', () => {
       if (variablesPanel && !variablesPanel.classList.contains('hidden')) {
         loadAllVariables().then(() => renderVariablesTable());
       }
+    } else if (msg?.type === 'MANAGER_OPEN_ACTION') {
+      const params = msg.payload || {};
+      if (params.edit) {
+        manager.editSnippet(params.edit).then(() => sendResponse?.({ success: true }));
+        return true;
+      }
+      if (params.create === '1') {
+        manager.showCreateModal();
+        sendResponse?.({ success: true });
+        return;
+      }
+      const searchInput = document.getElementById('search-input');
+      if (searchInput) {
+        if (typeof params.q === 'string') {
+          searchInput.value = params.q;
+          manager.handleSearch();
+        }
+        if (params.search === '1') searchInput.focus();
+      }
+      sendResponse?.({ success: true });
     }
   });
 

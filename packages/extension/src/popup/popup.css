@@ -2,18 +2,18 @@
     box-sizing: border-box;
 }
 
+.hidden {
+    display: none !important;
+}
+
 body {
-    width: 360px;
-    min-height: 480px;
+    width: 376px;
+    min-height: 490px;
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     font-size: 14px;
-    color: #1e293b;
+    color: #0f172a;
     background: #f8fafc;
-}
-
-.hidden {
-    display: none !important;
 }
 
 .header {
@@ -26,14 +26,14 @@ body {
 }
 
 .logo {
-    width: 32px;
-    height: 32px;
-    background: rgba(255, 255, 255, 0.18);
-    border-radius: 8px;
+    width: 34px;
+    height: 34px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 9px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 16px;
+    font-size: 17px;
 }
 
 .title-group {
@@ -41,14 +41,14 @@ body {
 }
 
 .title {
-    font-size: 17px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
     line-height: 1.2;
 }
 
 .subtitle {
     font-size: 11px;
-    opacity: 0.85;
+    opacity: 0.9;
 }
 
 .status-toggle {
@@ -128,18 +128,22 @@ body {
 }
 
 .content {
-    padding: 14px 16px 16px;
+    padding: 12px 14px 14px;
+}
+
+.search-wrap {
+    position: relative;
+    margin-bottom: 10px;
 }
 
 .search-box {
     width: 100%;
-    padding: 10px 12px;
+    padding: 9px 12px;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     font-size: 13px;
-    margin-bottom: 12px;
     background: #ffffff;
-    color: #1e293b;
+    color: #0f172a;
 }
 
 .search-box:focus {
@@ -149,22 +153,23 @@ body {
 }
 
 .actions {
-    display: flex;
-    gap: 8px;
-    margin-bottom: 14px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 6px;
+    margin-bottom: 12px;
 }
 
 .btn {
-    flex: 1;
-    padding: 8px 10px;
+    padding: 7px 6px;
     border: 1px solid #cbd5e1;
-    border-radius: 6px;
+    border-radius: 7px;
     background: #ffffff;
     color: #334155;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
     cursor: pointer;
     transition: all 0.15s;
+    text-align: center;
 }
 
 .btn:hover {
@@ -190,23 +195,25 @@ body {
 }
 
 #snippetsList {
-    max-height: 240px;
+    max-height: 248px;
     overflow-y: auto;
 }
 
 .snippet-item {
     background: #ffffff;
     border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
+    border-radius: 9px;
+    padding: 9px 11px;
+    margin-bottom: 7px;
     cursor: pointer;
-    transition: border-color 0.15s, box-shadow 0.15s;
+    transition: border-color 0.15s, box-shadow 0.15s, background-color 0.15s;
 }
 
 .snippet-item:hover,
-.snippet-item:focus-within {
+.snippet-item:focus-within,
+.snippet-item.selected {
     border-color: #4f46e5;
+    background: #fafaff;
     box-shadow: 0 2px 8px rgba(79, 70, 229, 0.12);
 }
 
@@ -220,27 +227,31 @@ body {
 
 .snippet-shortcut {
     font-weight: 600;
-    color: #4f46e5;
-    font-size: 13px;
+    color: #4338ca;
+    background: #eef2ff;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 12px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .snippet-actions {
     display: flex;
     gap: 4px;
-    opacity: 0;
+    opacity: 0.75;
     transition: opacity 0.15s;
 }
 
 .snippet-item:hover .snippet-actions,
-.snippet-item:focus-within .snippet-actions {
+.snippet-item:focus-within .snippet-actions,
+.snippet-item.selected .snippet-actions {
     opacity: 1;
 }
 
 .snippet-actions button {
     background: #f1f5f9;
     border: 1px solid #cbd5e1;
-    border-radius: 4px;
+    border-radius: 5px;
     font-size: 11px;
     padding: 2px 6px;
     cursor: pointer;
@@ -285,33 +296,26 @@ body {
 }
 
 .tag {
-    background: #eef2ff;
-    color: #4338ca;
-    padding: 2px 8px;
-    border-radius: 12px;
-    font-size: 11px;
+    background: #f1f5f9;
+    color: #475569;
+    padding: 1px 7px;
+    border-radius: 999px;
+    font-size: 10px;
     font-weight: 500;
 }
 
 .stats {
     background: #ffffff;
-    border-radius: 8px;
-    padding: 10px 12px;
-    margin-top: 12px;
+    border-radius: 9px;
+    padding: 9px 12px;
+    margin-top: 10px;
     border: 1px solid #e2e8f0;
-}
-
-.stats-title {
-    font-weight: 600;
-    font-size: 12px;
-    margin-bottom: 8px;
-    color: #475569;
 }
 
 .stats-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
 }
 
 .stat-item {
@@ -319,18 +323,18 @@ body {
 }
 
 .stat-value {
-    font-size: 18px;
-    font-weight: 600;
+    font-size: 16px;
+    font-weight: 700;
     color: #4f46e5;
 }
 
 .stat-label {
-    font-size: 11px;
+    font-size: 10px;
     color: #64748b;
 }
 
 .trust-bar {
-    margin-top: 10px;
+    margin-top: 9px;
     text-align: center;
     font-size: 11px;
     color: #64748b;

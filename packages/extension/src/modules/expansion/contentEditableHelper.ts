@@ -47,7 +47,7 @@ export function getTextBeforeCaret(root: HTMLElement, caretRange: Range): string
   const fragment = preRange.cloneContents();
   let out = '';
 
-  const walk = (node: Node) => {
+  const walk = (node: Node, isTrailingBoundary: boolean) => {
     if (node.nodeType === Node.TEXT_NODE) {
       out += node.textContent || '';
       return;
@@ -66,15 +66,16 @@ export function getTextBeforeCaret(root: HTMLElement, caretRange: Range): string
       out += '\n';
     }
     for (let i = 0; i < el.childNodes.length; i++) {
-      walk(el.childNodes[i]);
+      const childIsTrailing = isTrailingBoundary && i === el.childNodes.length - 1;
+      walk(el.childNodes[i], childIsTrailing);
     }
-    if (isBlock && out.length > 0 && !out.endsWith('\n')) {
+    if (isBlock && !isTrailingBoundary && out.length > 0 && !out.endsWith('\n')) {
       out += '\n';
     }
   };
 
   for (let i = 0; i < fragment.childNodes.length; i++) {
-    walk(fragment.childNodes[i]);
+    walk(fragment.childNodes[i], i === fragment.childNodes.length - 1);
   }
   return out;
 }

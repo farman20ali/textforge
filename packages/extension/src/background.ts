@@ -182,7 +182,7 @@ class BackgroundService {
       }
       case 'RESOLVE_CONTENT': {
         if (typeof payload?.content !== 'string') throw new Error('Missing content');
-        const resolvedText = await this.resolveContentText(payload.content);
+        const resolvedText = await this.resolveContentText(payload.content, payload.page);
         return { success: true, data: { text: resolvedText } };
       }
       case 'GET_VARIABLES': {
@@ -287,7 +287,7 @@ class BackgroundService {
           await this.openManager();
           break;
         case 'search_snippets':
-          await this.openManager({ search: true });
+          await this.openCommandPaletteOrManager();
           break;
         default:
           break;
@@ -399,12 +399,38 @@ class BackgroundService {
     return v.length > 60 ? v.slice(0, 60) + '…' : v;
   }
 
+  private async openCommandPaletteOrManager(): Promise<void> {
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+      if (tab?.id && tab.url && (tab.url.startsWith('http://') || tab.url.startsWith('https://'))) {
+        try {
+          await chrome.tabs.sendMessage(tab.id, { type: 'OPEN_PALETTE' });
+          return;
+        } catch {
+          // If content script is not injected yet on this tab, attempt activeTab injection
+          try {
+            await chrome.scripting.insertCSS({ target: { tabId: tab.id }, files: ['content.css'] });
+            await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['content.js'] });
+            await chrome.tabs.sendMessage(tab.id, { type: 'OPEN_PALETTE' });
+            return;
+          } catch {}
+        }
+      }
+    } catch {}
+    await this.openManager({ search: true });
+  }
+
   private async getConfig(): Promise<ExtensionConfig> {
     const result = await chrome.storage.local.get(this.CONFIG_KEY);
     if (result[this.CONFIG_KEY]) return result[this.CONFIG_KEY] as ExtensionConfig;
     return {
       modules: {
-        textExpansion: { enabled: true, triggerMode: 'space', caseSensitive: false },
+        textExpansion: {
+          enabled: true,
+          triggerMode: 'space',
+          caseSensitive: false,
+          preserveCase: false,
+        },
         analytics: { enabled: true },
       },
       domains: { mode: 'allow', list: [] },
@@ -440,10 +466,18 @@ class BackgroundService {
     await chrome.tabs.create({ url });
   }
 
-  private async resolveContentText(content: string): Promise<string> {
-    const [config, vars] = await Promise.all([this.getConfig(), this.variables.getAll()]);
+  private async resolveContentText(
+    content: string,
+    page?: { title?: string; url?: string }
+  ): Promise<string> {
+    const [config, vars, snippets] = await Promise.all([
+      this.getConfig(),
+      this.variables.getAll(),
+      this.storage.getSnippets(),
+    ]);
     this.resolver.setPersistentVariables(vars);
-    const resolved = this.resolver.resolve(String(content || ''), { config });
+    this.resolver.setSnippets(snippets);
+    const resolved = this.resolver.resolve(String(content || ''), { config, page, snippets });
     return resolved.text;
   }
 

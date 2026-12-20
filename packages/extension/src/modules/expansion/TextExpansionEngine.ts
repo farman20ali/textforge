@@ -16,14 +16,45 @@ export interface RawSnippet {
   updatedAt?: number;
 }
 
+interface LastPlainExpansion {
+  target: HTMLInputElement | HTMLTextAreaElement;
+  previousValue: string;
+  previousCaret: number;
+  expandedValue: string;
+}
+
+/**
+ * Propagates typed casing from `typed` to `output` when preserveCase is enabled.
+ */
+export function applyCasePropagation(typed: string, shortcut: string, output: string): string {
+  if (!typed || !output || typed === shortcut) return output;
+  const hasLetter = /[a-zA-Z]/.test(typed);
+  if (!hasLetter) return output;
+
+  if (typed === typed.toUpperCase() && typed !== typed.toLowerCase()) {
+    return output.toUpperCase();
+  }
+  const first = typed.charAt(0);
+  if (
+    first === first.toUpperCase() &&
+    first !== first.toLowerCase() &&
+    typed.slice(1) === typed.slice(1).toLowerCase()
+  ) {
+    return output.charAt(0).toUpperCase() + output.slice(1);
+  }
+  return output;
+}
+
 export class TextExpansionEngine {
   private snippets: RawSnippet[] = [];
   private enabled = true;
   private placeholderResolver = new PlaceholderResolver();
   private domainAllowed = true;
   private caseSensitive = false;
+  private preserveCase = false;
   private triggerMode: TriggerMode = 'space';
   private config: any = undefined;
+  private lastPlainExpansion: LastPlainExpansion | null = null;
 
   setDomainAllowed(value: boolean) {
     this.domainAllowed = value;
@@ -31,6 +62,10 @@ export class TextExpansionEngine {
 
   setCaseSensitive(value: boolean) {
     this.caseSensitive = !!value;
+  }
+
+  setPreserveCase(value: boolean) {
+    this.preserveCase = !!value;
   }
 
   setTriggerMode(mode: TriggerMode) {
@@ -47,16 +82,35 @@ export class TextExpansionEngine {
 
   load(snippets: RawSnippet[]) {
     this.snippets = snippets || [];
+    this.placeholderResolver.setSnippets(this.snippets);
   }
 
   setEnabled(value: boolean) {
     this.enabled = value;
   }
 
+  canUndo(target: HTMLElement | null): boolean {
+    if (!this.lastPlainExpansion || !target) return false;
+    const el = target as HTMLInputElement | HTMLTextAreaElement;
+    return el === this.lastPlainExpansion.target && el.value === this.lastPlainExpansion.expandedValue;
+  }
+
+  undoLastExpansion(target: HTMLElement | null): boolean {
+    if (!this.canUndo(target) || !this.lastPlainExpansion) return false;
+    const { target: el, previousValue, previousCaret } = this.lastPlainExpansion;
+    el.value = previousValue;
+    try {
+      el.setSelectionRange(previousCaret, previousCaret);
+    } catch {}
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    this.lastPlainExpansion = null;
+    return true;
+  }
+
   private matchesTriggerKey(event: KeyboardEvent): boolean {
     switch (this.triggerMode) {
       case 'immediate':
-        return false; // handled via processInputEvent
+        return false;
       case 'tab':
         return event.key === 'Tab' && !event.ctrlKey && !event.altKey && !event.metaKey;
       case 'enter':
@@ -69,12 +123,17 @@ export class TextExpansionEngine {
     }
   }
 
-  private findMatch(lastWord: string): RawSnippet | undefined {
-    if (!lastWord) return undefined;
+  private findMatch(lastToken: string): RawSnippet | undefined {
+    if (!lastToken) return undefined;
     return this.snippets.find((s) => {
-      if (this.caseSensitive) return s.shortcut === lastWord;
-      return s.shortcut.toLowerCase() === lastWord.toLowerCase();
+      if (this.caseSensitive) return s.shortcut === lastToken;
+      return s.shortcut.toLowerCase() === lastToken.toLowerCase();
     });
+  }
+
+  private extractTrailingWord(textBeforeCursor: string): string {
+    const parts = textBeforeCursor.split(/\s+/);
+    return parts.length ? parts[parts.length - 1] : '';
   }
 
   processKeyEvent(
@@ -125,29 +184,43 @@ export class TextExpansionEngine {
       return null;
     }
 
-    const parts = textBeforeCursor.split(/\s+/);
-    const lastWord = parts.length ? parts[parts.length - 1] : '';
+    const lastWord = this.extractTrailingWord(textBeforeCursor);
     const match = this.findMatch(lastWord);
     if (!match) return null;
 
     keyEvent?.preventDefault();
-    this.expandPlainInput(inputEl, safePos, lastWord.length, match);
+    this.expandPlainInput(inputEl, safePos, lastWord, match);
     return match;
   }
 
   private expandPlainInput(
     target: HTMLInputElement | HTMLTextAreaElement,
     cursorPos: number,
-    shortcutLength: number,
+    typedShortcut: string,
     snippet: RawSnippet
   ) {
+    const previousValue = target.value;
     const safeCursor = Math.min(Math.max(0, cursorPos), target.value.length);
-    const startIdx = Math.max(0, safeCursor - shortcutLength);
+    const startIdx = Math.max(0, safeCursor - typedShortcut.length);
     const beforeShortcut = target.value.slice(0, startIdx);
     const afterCursor = target.value.slice(safeCursor);
-    const resolved = this.placeholderResolver.resolve(snippet.content, { config: this.config });
-    const finalText = resolved.text;
+    const resolved = this.placeholderResolver.resolve(snippet.content, {
+      config: this.config,
+      snippets: this.snippets,
+    });
+    const finalText =
+      this.preserveCase && !this.caseSensitive
+        ? applyCasePropagation(typedShortcut, snippet.shortcut, resolved.text)
+        : resolved.text;
+
     target.value = beforeShortcut + finalText + afterCursor;
+    this.lastPlainExpansion = {
+      target,
+      previousValue,
+      previousCaret: safeCursor,
+      expandedValue: target.value,
+    };
+
     try {
       let newCursor = beforeShortcut.length + finalText.length;
       if (typeof resolved.cursorIndex === 'number') {
@@ -174,8 +247,7 @@ export class TextExpansionEngine {
       return null;
     }
 
-    const parts = textBeforeCursor.split(/\s+/);
-    const lastWord = parts.length ? parts[parts.length - 1] : '';
+    const lastWord = this.extractTrailingWord(textBeforeCursor);
     const match = this.findMatch(lastWord);
     if (!match) return null;
 
@@ -187,15 +259,22 @@ export class TextExpansionEngine {
   private expandContentEditable(
     root: HTMLElement,
     caretRange: Range,
-    shortcut: string,
+    typedShortcut: string,
     snippet: RawSnippet
   ) {
     try {
       const selection = document.getSelection();
       if (!selection) return;
-      const insertionRange = deleteCharsBeforeCaret(root, caretRange, shortcut.length);
-      const resolved = this.placeholderResolver.resolve(snippet.content, { config: this.config });
-      insertMultilineTextAtRange(selection, insertionRange, resolved.text, resolved.cursorIndex);
+      const insertionRange = deleteCharsBeforeCaret(root, caretRange, typedShortcut.length);
+      const resolved = this.placeholderResolver.resolve(snippet.content, {
+        config: this.config,
+        snippets: this.snippets,
+      });
+      const finalText =
+        this.preserveCase && !this.caseSensitive
+          ? applyCasePropagation(typedShortcut, snippet.shortcut, resolved.text)
+          : resolved.text;
+      insertMultilineTextAtRange(selection, insertionRange, finalText, resolved.cursorIndex);
       root.dispatchEvent(new InputEvent('input', { bubbles: true }));
     } catch {
       // swallow errors to avoid breaking host page

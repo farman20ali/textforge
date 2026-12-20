@@ -1,6 +1,6 @@
 {
   "name": "@textforge/extension",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "TextForge browser extension - local-first text expansion",
   "author": "alienhub",
   "license": "Apache-2.0",
@@ -16,7 +16,7 @@
     "lint": "eslint src --ext .ts,.js"
   },
   "dependencies": {
-    "@textforge/shared": "^1.0.1",
+    "@textforge/shared": "^1.0.2",
     "webextension-polyfill": "^0.12.0"
   },
   "devDependencies": {

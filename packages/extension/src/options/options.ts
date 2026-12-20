@@ -3,11 +3,16 @@
  * Options page script for extension settings, site permissions, and privacy audit.
  */
 
-import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
+import { SitePermissionsModule, STARTER_SITES } from '../modules/permissions/SitePermissionsModule';
 
 const DEFAULT_EXTENSION_CONFIG = {
   modules: {
-    textExpansion: { enabled: true, triggerMode: 'space', caseSensitive: false },
+    textExpansion: {
+      enabled: true,
+      triggerMode: 'space',
+      caseSensitive: false,
+      preserveCase: false,
+    },
     analytics: { enabled: true },
   },
   domains: { mode: 'allow', list: [] as string[] },
@@ -74,18 +79,61 @@ class OptionsManager {
     });
   }
 
+  private renderStarterSites(grantedOrigins: string[]) {
+    const grid = document.getElementById('starter-sites-grid');
+    if (!grid) return;
+
+    const grantedSet = new Set(grantedOrigins);
+    grid.innerHTML = '';
+
+    STARTER_SITES.forEach((site) => {
+      const label = document.createElement('label');
+      label.className = 'starter-chip';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      const allGranted = site.origins.every((o) => grantedSet.has(o));
+      cb.checked = allGranted;
+
+      cb.addEventListener('change', async () => {
+        if (cb.checked) {
+          const ok = await this.sitePermissions.requestOrigins(site.origins);
+          if (ok) {
+            await chrome.runtime.sendMessage({
+              type: 'SYNC_SITE_PERMISSIONS',
+              payload: { origins: site.origins },
+            });
+            this.showStatus(`Enabled ${site.label}`, 'success');
+          }
+        } else {
+          await this.sitePermissions.removeOrigins(site.origins);
+          await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
+          this.showStatus(`Revoked ${site.label}`, 'info');
+        }
+        await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      });
+
+      const text = document.createElement('span');
+      text.textContent = site.label;
+
+      label.append(cb, text);
+      grid.appendChild(label);
+    });
+  }
+
   private async refreshGrantedSites() {
     const container = document.getElementById('granted-sites-list');
+    const origins = await this.sitePermissions.getGrantedOrigins();
+    this.renderStarterSites(origins);
     if (!container) return;
 
-    const origins = await this.sitePermissions.getGrantedOrigins();
     container.innerHTML = '';
 
     if (origins.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'hint';
       empty.textContent =
-        'No websites granted yet. Click "Enable Starter Sites" or grant a site from the popup.';
+        'No websites granted yet. Select starter sites above, click "Enable Starter Sites", or grant a site from the popup.';
       container.appendChild(empty);
       return;
     }
@@ -208,9 +256,16 @@ class OptionsManager {
       triggerMode.value = this.config.modules?.textExpansion?.triggerMode ?? 'space';
     }
 
-    const caseSensitive = document.getElementById('case-sensitive') as HTMLInputElement | null;
-    if (caseSensitive) {
-      caseSensitive.checked = this.config.modules?.textExpansion?.caseSensitive ?? false;
+    const caseMode = document.getElementById('case-mode') as HTMLSelectElement | null;
+    if (caseMode) {
+      const te = this.config.modules?.textExpansion;
+      if (te?.caseSensitive) {
+        caseMode.value = 'strict';
+      } else if (te?.preserveCase) {
+        caseMode.value = 'propagate';
+      } else {
+        caseMode.value = 'ignore';
+      }
     }
 
     const analyticsEnabled = document.getElementById('analytics-enabled') as HTMLInputElement | null;
@@ -237,6 +292,7 @@ class OptionsManager {
             enabled: settings.expansionEnabled,
             triggerMode: settings.triggerMode,
             caseSensitive: settings.caseSensitive,
+            preserveCase: settings.preserveCase,
           },
           analytics: {
             ...(this.config.modules?.analytics || {}),
@@ -267,13 +323,15 @@ class OptionsManager {
   }
 
   private collectSettings() {
+    const caseMode =
+      (document.getElementById('case-mode') as HTMLSelectElement | null)?.value || 'ignore';
     return {
       expansionEnabled:
         (document.getElementById('expansion-enabled') as HTMLInputElement | null)?.checked ?? true,
       triggerMode:
         (document.getElementById('trigger-mode') as HTMLSelectElement | null)?.value ?? 'space',
-      caseSensitive:
-        (document.getElementById('case-sensitive') as HTMLInputElement | null)?.checked ?? false,
+      caseSensitive: caseMode === 'strict',
+      preserveCase: caseMode === 'propagate',
       analyticsEnabled:
         (document.getElementById('analytics-enabled') as HTMLInputElement | null)?.checked ?? true,
       domainMode:

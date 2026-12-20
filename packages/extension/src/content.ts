@@ -1,12 +1,13 @@
 /**
  * Content Script - TextForge
- * Handles automatic text expansion and direct snippet insertion.
+ * Handles automatic text expansion, 1-key Ctrl+Z undo, Command Palette, and direct insertion.
  */
 
 import { TextExpansionEngine, TriggerMode } from './modules/expansion/TextExpansionEngine';
 import { insertMultilineTextAtRange } from './modules/expansion/contentEditableHelper';
 import { StorageModule } from './modules/storage/StorageModule';
 import { VariablesModule } from './modules/variables/VariablesModule';
+import { CommandPalette } from './modules/palette/CommandPalette';
 
 const SENSITIVE_AUTOCOMPLETE = new Set([
   'current-password',
@@ -28,68 +29,223 @@ class TextExpansionModular {
   private engine = new TextExpansionEngine();
   private storage = new StorageModule();
   private variables = new VariablesModule();
+  private palette = new CommandPalette();
   private config: any = null;
   private extensionContextValid = true;
+  private destroyed = false;
   private keyListener?: (e: KeyboardEvent) => void;
   private inputListener?: (e: Event) => void;
+  private compositionStartListener?: () => void;
+  private compositionEndListener?: () => void;
+  private visibilityListener?: () => void;
+  private blurListener?: () => void;
+  private messageListener?: (
+    msg: any,
+    sender: chrome.runtime.MessageSender,
+    sendResponse: (response?: any) => void
+  ) => void;
   private isComposing = false;
   private triggerMode: TriggerMode = 'space';
   private reloadTimer: any = null;
+  private cachedSnippets: any[] = [];
 
   constructor() {
+    if (!this.isRuntimeAvailable()) {
+      this.extensionContextValid = false;
+      return;
+    }
     this.attachMessageListener();
-    this.init();
+    this.bindEvents();
+    void this.init();
+  }
+
+  private isRuntimeAvailable(): boolean {
+    try {
+      return typeof chrome !== 'undefined' && Boolean(chrome?.runtime?.id);
+    } catch {
+      return false;
+    }
+  }
+
+  private isContextInvalidatedError(err: any): boolean {
+    if (!this.isRuntimeAvailable()) return true;
+    const msg = err?.message ? String(err.message) : String(err || '');
+    return (
+      msg.includes('Extension context invalidated') ||
+      msg.includes('context invalidated')
+    );
   }
 
   private attachMessageListener() {
     try {
-      if (typeof chrome !== 'undefined' && chrome?.runtime?.onMessage) {
-        chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (this.isRuntimeAvailable() && chrome?.runtime?.onMessage) {
+        this.messageListener = (msg, _sender, sendResponse) => {
+          if (this.destroyed || !this.extensionContextValid || !this.isRuntimeAvailable()) {
+            return;
+          }
           if (msg.type === 'SNIPPETS_UPDATED' || msg.type === 'VARIABLES_UPDATED') {
             this.debouncedReloadSnippets();
           } else if (msg.type === 'CONFIG_UPDATED') {
-            this.loadConfig().then(() => this.applyDomainGate());
+            this.loadConfig()
+              .then(() => this.applyDomainGate())
+              .catch(() => {});
           } else if (msg.type === 'DIRECT_INSERT_TEXT') {
             const ok = this.insertResolvedText(msg.payload?.text || '');
-            sendResponse?.({ success: ok });
+            // Only the frame that actually inserted into an active text field responds;
+            // unfocused iframes stay silent so they don't race and falsely fail the tab message.
+            if (ok) {
+              sendResponse?.({ success: true });
+            }
           } else if (msg.type === 'INSERT_SNIPPET') {
             const sn = msg.payload?.snippet;
-            if (sn?.content) {
+            if (sn?.content && this.isRuntimeAvailable()) {
               try {
                 chrome.runtime.sendMessage(
-                  { type: 'RESOLVE_CONTENT', payload: { content: sn.content } },
+                  {
+                    type: 'RESOLVE_CONTENT',
+                    payload: {
+                      content: sn.content,
+                      page: { title: document.title, url: location.href },
+                    },
+                  },
                   (resp) => {
+                    if (chrome.runtime.lastError) {
+                      if (this.isContextInvalidatedError(chrome.runtime.lastError)) {
+                        this.handleContextInvalidated();
+                      }
+                      return;
+                    }
                     if (resp?.success) {
                       const ok = this.insertResolvedText(resp.data.text);
                       if (ok && sn.id) {
-                        this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
+                        void this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
                       }
                     }
                   }
                 );
-              } catch {}
+              } catch (err) {
+                if (this.isContextInvalidatedError(err)) {
+                  this.handleContextInvalidated();
+                }
+              }
             }
+          } else if (msg.type === 'OPEN_PALETTE') {
+            void this.openCommandPalette();
+            sendResponse?.({ success: true });
           }
-        });
+        };
+        chrome.runtime.onMessage.addListener(this.messageListener);
       }
     } catch (err) {
-      console.warn('[TextForge] Failed to attach runtime message listener', err);
+      if (this.isContextInvalidatedError(err)) {
+        this.handleContextInvalidated();
+      } else {
+        console.warn('[TextForge] Failed to attach runtime message listener', err);
+      }
     }
+  }
+
+  private async openCommandPalette() {
+    if (this.destroyed || !this.isRuntimeAvailable()) return;
+    const previousTarget = this.resolveDeepActiveElement();
+    if (this.cachedSnippets.length === 0) {
+      try {
+        this.cachedSnippets = await this.storage.getSnippets();
+        this.engine.load(this.cachedSnippets);
+      } catch (err) {
+        if (this.isContextInvalidatedError(err)) {
+          this.handleContextInvalidated();
+        }
+        return;
+      }
+    }
+
+    this.palette.open(
+      this.cachedSnippets,
+      (snippet) => {
+        previousTarget?.focus();
+        if (!this.isRuntimeAvailable()) {
+          this.handleContextInvalidated();
+          return;
+        }
+        try {
+          chrome.runtime.sendMessage(
+            {
+              type: 'RESOLVE_CONTENT',
+              payload: {
+                content: snippet.content,
+                page: { title: document.title, url: location.href },
+              },
+            },
+            (resp) => {
+              if (chrome.runtime.lastError) {
+                if (this.isContextInvalidatedError(chrome.runtime.lastError)) {
+                  this.handleContextInvalidated();
+                }
+                return;
+              }
+              if (resp?.success) {
+                const ok = this.insertResolvedText(resp.data.text, previousTarget);
+                if (ok && snippet.id) {
+                  void this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
+                }
+              }
+            }
+          );
+        } catch (err) {
+          if (this.isContextInvalidatedError(err)) {
+            this.handleContextInvalidated();
+          }
+        }
+      },
+      () => {
+        previousTarget?.focus();
+      }
+    );
   }
 
   private async init() {
     try {
+      if (!this.isRuntimeAvailable()) {
+        this.handleContextInvalidated();
+        return;
+      }
       await this.loadConfig();
-      const [snippets, vars] = await Promise.all([
-        this.storage.getSnippets(),
-        this.variables.getAll(),
-      ]);
+      if (this.destroyed || !this.isRuntimeAvailable()) return;
+
+      let snippets: any[] = [];
+      let vars: any[] = [];
+      try {
+        [snippets, vars] = await Promise.all([
+          this.storage.getSnippets(),
+          this.variables.getAll(),
+        ]);
+      } catch (storageErr) {
+        if (this.isContextInvalidatedError(storageErr)) throw storageErr;
+      }
+
+      if (snippets.length === 0 && !this.destroyed && this.isRuntimeAvailable()) {
+        try {
+          const resp = await chrome.runtime.sendMessage({ type: 'GET_SNIPPETS' });
+          if (resp?.success && Array.isArray(resp.data)) {
+            snippets = resp.data;
+          }
+        } catch (msgErr) {
+          if (this.isContextInvalidatedError(msgErr)) throw msgErr;
+        }
+      }
+
+      if (this.destroyed) return;
+      this.cachedSnippets = snippets;
       this.engine.load(snippets);
       this.engine.setPersistentVariables(vars);
       this.applyDomainGate();
-      this.bindEvents();
     } catch (e) {
-      console.error('Failed to initialize TextForge content script', e);
+      if (this.isContextInvalidatedError(e)) {
+        this.handleContextInvalidated();
+      } else {
+        console.warn('[TextForge] Failed to initialize content script', e);
+      }
     }
   }
 
@@ -106,6 +262,8 @@ class TextExpansionModular {
         this.engine.setEnabled(enabled !== false);
         const caseSensitive = !!this.config?.modules?.textExpansion?.caseSensitive;
         this.engine.setCaseSensitive(caseSensitive);
+        const preserveCase = !!this.config?.modules?.textExpansion?.preserveCase;
+        this.engine.setPreserveCase(preserveCase);
       }
     } catch {}
   }
@@ -131,26 +289,58 @@ class TextExpansionModular {
     }
   }
 
+  private resolveEventTarget(e: Event): HTMLElement | null {
+    const pathTarget =
+      typeof e.composedPath === 'function'
+        ? (e.composedPath()[0] as HTMLElement | undefined)
+        : undefined;
+    const raw = pathTarget || (e.target as HTMLElement | null);
+    if (!raw || raw.nodeType !== Node.ELEMENT_NODE) return null;
+    if (raw.isContentEditable) {
+      let host: HTMLElement = raw;
+      while (host.parentElement && host.parentElement.isContentEditable) {
+        host = host.parentElement;
+      }
+      return host;
+    }
+    return raw;
+  }
+
   private bindEvents() {
-    document.addEventListener(
-      'compositionstart',
-      () => {
-        this.isComposing = true;
-      },
-      true
-    );
-    document.addEventListener(
-      'compositionend',
-      () => {
-        this.isComposing = false;
-      },
-      true
-    );
+    this.compositionStartListener = () => {
+      this.isComposing = true;
+    };
+    this.compositionEndListener = () => {
+      this.isComposing = false;
+    };
+    this.blurListener = () => {
+      this.isComposing = false;
+    };
+
+    document.addEventListener('compositionstart', this.compositionStartListener, true);
+    document.addEventListener('compositionend', this.compositionEndListener, true);
+    window.addEventListener('blur', this.blurListener);
 
     this.keyListener = (e: KeyboardEvent) => {
       if (!this.extensionContextValid || !e.isTrusted || this.isComposing) return;
-      const target = e.target as HTMLElement | null;
+      const target = this.resolveEventTarget(e);
       if (!target || !this.isTextField(target) || this.isSensitiveField(target)) return;
+
+      // 1-key Ctrl+Z / Cmd+Z undo immediately after an expansion
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        !e.shiftKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'z' &&
+        this.engine.canUndo(target)
+      ) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (this.engine.undoLastExpansion(target)) {
+          this.showToast('Expansion undone');
+        }
+        return;
+      }
 
       let match: any = null;
       try {
@@ -174,7 +364,7 @@ class TextExpansionModular {
     this.inputListener = (e: Event) => {
       if (!this.extensionContextValid || !e.isTrusted || this.isComposing) return;
       if (this.triggerMode !== 'immediate') return;
-      const target = e.target as HTMLElement | null;
+      const target = this.resolveEventTarget(e);
       if (!target || !this.isTextField(target) || this.isSensitiveField(target)) return;
 
       let match: any = null;
@@ -190,14 +380,16 @@ class TextExpansionModular {
       }
     };
 
-    document.addEventListener('keydown', this.keyListener, { passive: false, capture: true });
-    document.addEventListener('input', this.inputListener, { capture: true });
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && !this.extensionContextValid) {
+    this.visibilityListener = () => {
+      this.isComposing = false;
+      if (document.visibilityState === 'visible' && !this.extensionContextValid && !this.destroyed) {
         this.tryRecoverContext();
       }
-    });
+    };
+
+    document.addEventListener('keydown', this.keyListener, { passive: false, capture: true });
+    document.addEventListener('input', this.inputListener, { capture: true });
+    document.addEventListener('visibilitychange', this.visibilityListener);
   }
 
   private resolveDeepActiveElement(): HTMLElement | null {
@@ -208,9 +400,9 @@ class TextExpansionModular {
     return active;
   }
 
-  private insertResolvedText(text: string): boolean {
+  private insertResolvedText(text: string, targetOverride?: HTMLElement | null): boolean {
     if (!text) return false;
-    const active = this.resolveDeepActiveElement();
+    const active = targetOverride || this.resolveDeepActiveElement();
     if (!active || !this.isTextField(active) || this.isSensitiveField(active)) return false;
 
     if ((active as any).isContentEditable && typeof (active as any).value !== 'string') {
@@ -248,31 +440,79 @@ class TextExpansionModular {
   private debouncedReloadSnippets() {
     clearTimeout(this.reloadTimer);
     this.reloadTimer = setTimeout(async () => {
-      const [snips, vars] = await Promise.all([
-        this.storage.getSnippets(),
-        this.variables.getAll(),
-      ]);
-      this.engine.load(snips);
-      this.engine.setPersistentVariables(vars);
+      if (this.destroyed || !this.extensionContextValid || !this.isRuntimeAvailable()) {
+        return;
+      }
+      try {
+        const [snips, vars] = await Promise.all([
+          this.storage.getSnippets(),
+          this.variables.getAll(),
+        ]);
+        if (this.destroyed) return;
+        this.cachedSnippets = snips;
+        this.engine.load(snips);
+        this.engine.setPersistentVariables(vars);
+      } catch (err) {
+        if (this.isContextInvalidatedError(err)) {
+          this.handleContextInvalidated();
+        }
+      }
     }, 150);
   }
 
   private async safeSendMessage(message: any) {
-    if (!this.extensionContextValid) return;
+    if (this.destroyed || !this.extensionContextValid) return;
     try {
-      if (!chrome?.runtime?.id) throw new Error('Extension context invalidated');
+      if (!this.isRuntimeAvailable()) throw new Error('Extension context invalidated');
       await chrome.runtime.sendMessage(message);
     } catch (err: any) {
-      const msg = err?.message ? err.message : String(err);
-      if (msg.includes('context invalidated') || msg.includes('Extension context invalidated')) {
+      if (this.isContextInvalidatedError(err)) {
         this.handleContextInvalidated();
       }
     }
   }
 
+  private removeDomListeners() {
+    if (this.keyListener) {
+      document.removeEventListener('keydown', this.keyListener, { capture: true } as any);
+    }
+    if (this.inputListener) {
+      document.removeEventListener('input', this.inputListener, { capture: true } as any);
+    }
+    if (this.compositionStartListener) {
+      document.removeEventListener('compositionstart', this.compositionStartListener, true);
+    }
+    if (this.compositionEndListener) {
+      document.removeEventListener('compositionend', this.compositionEndListener, true);
+    }
+    if (this.visibilityListener) {
+      document.removeEventListener('visibilitychange', this.visibilityListener);
+    }
+    if (this.blurListener) {
+      window.removeEventListener('blur', this.blurListener);
+    }
+  }
+
+  public destroy() {
+    if (this.destroyed) return;
+    this.destroyed = true;
+    this.extensionContextValid = false;
+    clearTimeout(this.reloadTimer);
+    this.removeDomListeners();
+    try {
+      this.palette.close(false);
+    } catch {}
+    try {
+      if (this.messageListener && this.isRuntimeAvailable() && chrome?.runtime?.onMessage) {
+        chrome.runtime.onMessage.removeListener(this.messageListener);
+      }
+    } catch {}
+  }
+
   private handleContextInvalidated() {
     if (!this.extensionContextValid) return;
     this.extensionContextValid = false;
+    clearTimeout(this.reloadTimer);
     if (this.keyListener) {
       document.removeEventListener('keydown', this.keyListener, { capture: true } as any);
     }
@@ -282,7 +522,7 @@ class TextExpansionModular {
     try {
       if (!(window as any).__textForgeInvalidatedWarned) {
         (window as any).__textForgeInvalidatedWarned = true;
-        console.warn('[TextForge] Extension context invalidated – will attempt silent recovery.');
+        console.warn('[TextForge] Extension context invalidated – listeners paused.');
       }
     } catch {}
   }
@@ -292,7 +532,8 @@ class TextExpansionModular {
     try {
       const resp = await chrome.runtime.sendMessage({ type: 'GET_SNIPPETS' });
       if (resp?.success) {
-        this.engine.load(resp.data || []);
+        this.cachedSnippets = resp.data || [];
+        this.engine.load(this.cachedSnippets);
         this.extensionContextValid = true;
         if (this.keyListener) {
           document.addEventListener('keydown', this.keyListener, { passive: false, capture: true });
@@ -337,7 +578,11 @@ class TextExpansionModular {
   }
 }
 
-if (!(window as any).__textForgeInitialized) {
-  (window as any).__textForgeInitialized = true;
-  new TextExpansionModular();
+if (typeof (window as any).__textForgeDestroy === 'function') {
+  try {
+    (window as any).__textForgeDestroy();
+  } catch {}
 }
+
+const __textForgeInstance = new TextExpansionModular();
+(window as any).__textForgeDestroy = () => __textForgeInstance.destroy();

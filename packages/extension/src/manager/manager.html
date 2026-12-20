@@ -10,9 +10,15 @@
     <div class="app-container">
         <header class="app-header">
             <div class="header-left">
-                <h1>⚡ TextForge</h1>
-                <span class="version" id="versionLabel"></span>
-                <span class="local-badge" title="All data stays in browser local storage">🔒 Local-first</span>
+                <div class="brand-mark" aria-hidden="true">⚡</div>
+                <div>
+                    <div class="brand-row">
+                        <h1>TextForge</h1>
+                        <span class="version" id="versionLabel"></span>
+                        <span class="local-badge" title="All data stays in browser local storage">🔒 100% Local</span>
+                    </div>
+                    <p class="brand-sub">Open-source text expander by alienhub</p>
+                </div>
             </div>
             <div class="header-right">
                 <button type="button" id="settings-btn" class="btn btn-secondary">⚙️ Settings</button>
@@ -20,14 +26,24 @@
         </header>
 
         <div class="toolbar">
-            <div class="search-box">
-                <input type="text" id="search-input" placeholder="Search snippets by shortcut, text, or tag..." aria-label="Search snippets" />
-                <span class="search-icon" aria-hidden="true">🔍</span>
+            <div class="toolbar-left">
+                <div class="search-box">
+                    <span class="search-icon" aria-hidden="true">🔍</span>
+                    <input type="text" id="search-input" placeholder="Search shortcuts, content, description, or tags..." aria-label="Search snippets" />
+                    <button type="button" id="clear-search-btn" class="clear-search-btn hidden" title="Clear search" aria-label="Clear search">×</button>
+                </div>
+                <select id="sort-select" class="sort-select" aria-label="Sort snippets">
+                    <option value="updated">Sort: Recently Updated</option>
+                    <option value="usage">Sort: Most Used</option>
+                    <option value="shortcut">Sort: Shortcut (A–Z)</option>
+                    <option value="newest">Sort: Newest</option>
+                </select>
             </div>
             <div class="toolbar-actions">
                 <button type="button" id="new-snippet-btn" class="btn btn-primary">+ New Snippet</button>
-                <button type="button" id="import-btn" class="btn btn-secondary">📥 Import JSON</button>
-                <button type="button" id="export-btn" class="btn btn-secondary">📤 Export JSON</button>
+                <button type="button" id="import-btn" class="btn btn-secondary" title="Import JSON, Text Blaze, CSV, or Espanso YAML">📥 Import</button>
+                <button type="button" id="export-btn" class="btn btn-secondary" title="Export snippets as JSON">📤 JSON</button>
+                <button type="button" id="export-csv-btn" class="btn btn-secondary" title="Export snippets as CSV">📄 CSV</button>
             </div>
         </div>
 
@@ -43,33 +59,38 @@
                     <div class="folder-list" id="folder-list">
                         <div class="folder-item active" data-folder="all" tabindex="0">
                             <span class="folder-icon">📋</span>
-                            All Snippets
+                            <span>All Snippets</span>
                             <span class="count" id="all-count">0</span>
                         </div>
                         <div class="folder-item" data-folder="recent" tabindex="0">
                             <span class="folder-icon">🕒</span>
-                            Recent
+                            <span>Recent</span>
                             <span class="count" id="recent-count">0</span>
                         </div>
                         <div class="folder-item" data-folder="favorites" tabindex="0">
                             <span class="folder-icon">⭐</span>
-                            Favorites
+                            <span>Favorites</span>
                             <span class="count" id="favorites-count">0</span>
                         </div>
                         <div class="folder-item" data-folder="work" tabindex="0">
                             <span class="folder-icon">💼</span>
-                            Work
+                            <span>Work</span>
                             <span class="count" id="work-count">0</span>
                         </div>
                         <div class="folder-item" data-folder="personal" tabindex="0">
                             <span class="folder-icon">🏠</span>
-                            Personal
+                            <span>Personal</span>
                             <span class="count" id="personal-count">0</span>
                         </div>
                         <div class="folder-item" data-folder="templates" tabindex="0">
                             <span class="folder-icon">🧩</span>
-                            Templates
+                            <span>Templates</span>
                             <span class="count" id="templates-count">0</span>
+                        </div>
+                        <div class="folder-item" data-folder="imported" tabindex="0">
+                            <span class="folder-icon">📦</span>
+                            <span>Imported</span>
+                            <span class="count" id="imported-count">0</span>
                         </div>
                     </div>
                 </div>
@@ -102,7 +123,7 @@
                 <div class="empty-state hidden" id="empty-state">
                     <div class="empty-icon">📝</div>
                     <h2>No snippets found</h2>
-                    <p>Create a snippet to start expanding shortcuts anywhere.</p>
+                    <p>Create a snippet or import from Text Blaze, Espanso YAML, CSV, or JSON.</p>
                     <button type="button" class="btn btn-primary" id="create-first-snippet">Create First Snippet</button>
                 </div>
 
@@ -139,24 +160,41 @@
             </div>
             <div class="modal-body">
                 <form id="snippet-form">
-                    <div class="form-group">
-                        <label for="snippet-shortcut">Shortcut*</label>
-                        <input type="text" id="snippet-shortcut" required placeholder="e.g., sig" />
-                        <small>Type this followed by your trigger key (default: Space) to expand.</small>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="snippet-shortcut">Shortcut*</label>
+                            <input type="text" id="snippet-shortcut" required placeholder="e.g., sig" />
+                            <small>Type this + trigger key to expand.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="snippet-folder">Folder</label>
+                            <select id="snippet-folder">
+                                <option value="default">No Folder</option>
+                                <option value="work">Work</option>
+                                <option value="personal">Personal</option>
+                                <option value="templates">Templates</option>
+                                <option value="imported">Imported</option>
+                            </select>
+                            <small>Organize snippets into folders.</small>
+                        </div>
                     </div>
 
                     <div class="form-group">
-                        <label for="snippet-content">Content*</label>
+                        <div class="label-row">
+                            <label for="snippet-content">Content*</label>
+                            <span id="content-metrics" class="content-metrics">0 chars · 1 line</span>
+                        </div>
                         <div class="textarea-wrap">
-                            <textarea id="snippet-content" required placeholder="Your snippet content..."></textarea>
+                            <textarea id="snippet-content" required placeholder="Your snippet content... (supports multi-line &amp; {{placeholders}})"></textarea>
                             <div id="var-autocomplete" class="var-autocomplete hidden"></div>
                         </div>
                         <div class="placeholder-toolbar" id="placeholder-toolbar">
                             <button type="button" class="ph-btn" data-ph="{{date}}" title="Insert current date">Date</button>
+                            <button type="button" class="ph-btn" data-ph="{{date:+7d}}" title="Date 7 days from now">Date +7d</button>
                             <button type="button" class="ph-btn" data-ph="{{time}}" title="Insert current time">Time</button>
-                            <button type="button" class="ph-btn" data-ph="{{datetime}}" title="Insert date/time">DateTime</button>
                             <button type="button" class="ph-btn" data-ph="{{uuid}}" title="Insert UUID">UUID</button>
                             <button type="button" class="ph-btn" data-ph="{{cursor}}" title="Final cursor position">Cursor</button>
+                            <button type="button" class="ph-btn" data-ph="{{page:title}}" title="Active page title">Page Title</button>
                             <button type="button" class="ph-btn ph-var" title="Insert or manage variables">Variables</button>
                             <button type="button" class="ph-btn ph-config" title="Insert config path">Config</button>
                             <button type="button" class="ph-btn ph-guide-toggle" title="Show placeholder guide">?</button>
@@ -165,21 +203,21 @@
                             <div id="placeholder-hint" class="placeholder-hint hidden"></div>
                             <strong>Placeholders:</strong>
                             <ul>
-                                <li><code>{{date}}</code> YYYY-MM-DD (custom: <code>{{date:DD/MM/YYYY}}</code>)</li>
-                                <li><code>{{time}}</code> HH:mm (custom: <code>{{time:HH:mm:ss}}</code>)</li>
-                                <li><code>{{datetime}}</code> ISO string (custom: <code>{{datetime:YYYY-MM-DD HH:mm}}</code>)</li>
-                                <li><code>{{uuid}}</code> Random UUID</li>
-                                <li><code>{{cursor}}</code> Final caret position</li>
-                                <li><code>{{var:Name|Default}}</code> Variable with optional default</li>
-                                <li><code>{{config:path.to.value}}</code> Extension config value</li>
+                                <li><code>{{date}}</code> / <code>{{date:+7d}}</code> / <code>{{date:-2w:DD/MM/YYYY}}</code></li>
+                                <li><code>{{time}}</code> / <code>{{time:HH:mm:ss}}</code> / <code>{{datetime}}</code></li>
+                                <li><code>{{uuid}}</code> Random UUID · <code>{{cursor}}</code> Final caret position</li>
+                                <li><code>{{page:title}}</code> · <code>{{page:url}}</code> Current tab info</li>
+                                <li><code>{{uppercase:text}}</code> · <code>{{lowercase:text}}</code> · <code>{{capitalize:text}}</code></li>
+                                <li><code>{{random:opt1,opt2,opt3}}</code> · <code>{{snippet:shortcut}}</code> Nested snippet</li>
+                                <li><code>{{var:Name|Default}}</code> Variable · <code>{{config:path}}</code> Config value</li>
                             </ul>
                             <div class="formatting-guide">
                                 <strong>Quick formats:</strong>
                                 <div class="format-examples">
                                     <button type="button" class="ph-btn ph-format" data-ph="{{date:DD/MM/YYYY}}">d/m/Y</button>
-                                    <button type="button" class="ph-btn ph-format" data-ph="{{date:YYYY/MM/DD}}">Y/m/d</button>
+                                    <button type="button" class="ph-btn ph-format" data-ph="{{date:+2w:YYYY-MM-DD}}">+2 weeks</button>
                                     <button type="button" class="ph-btn ph-format" data-ph="{{time:HH:mm:ss}}">Time+s</button>
-                                    <button type="button" class="ph-btn ph-format" data-ph="{{datetime:YYYY-MM-DD HH:mm}}">DateTime</button>
+                                    <button type="button" class="ph-btn ph-format" data-ph="{{random:Hi,Hello,Hey}}">Random</button>
                                 </div>
                             </div>
                             <div class="variable-picker hidden" id="variable-picker">
@@ -194,30 +232,24 @@
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label for="snippet-description">Description</label>
-                        <input type="text" id="snippet-description" placeholder="Brief description of this snippet" />
-                    </div>
-
-                    <div class="form-group">
-                        <label for="snippet-tags">Tags</label>
-                        <input type="text" id="snippet-tags" placeholder="work, email, signature (comma separated)" />
-                    </div>
-
-                    <div class="form-group">
-                        <label for="snippet-folder">Folder</label>
-                        <select id="snippet-folder">
-                            <option value="default">No Folder</option>
-                            <option value="work">Work</option>
-                            <option value="personal">Personal</option>
-                            <option value="templates">Templates</option>
-                        </select>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="snippet-description">Description</label>
+                            <input type="text" id="snippet-description" placeholder="Brief description" />
+                        </div>
+                        <div class="form-group">
+                            <label for="snippet-tags">Tags</label>
+                            <input type="text" id="snippet-tags" placeholder="work, email, signature" />
+                        </div>
                     </div>
 
                     <div class="form-actions">
-                        <button type="button" class="btn btn-secondary" id="cancel-btn">Cancel</button>
-                        <button type="button" class="btn btn-secondary" id="preview-btn">Preview</button>
-                        <button type="submit" class="btn btn-primary" id="save-btn">Save Snippet</button>
+                        <span class="shortcut-save-hint">Tip: Ctrl+Enter to save</span>
+                        <div class="form-action-buttons">
+                            <button type="button" class="btn btn-secondary" id="cancel-btn">Cancel</button>
+                            <button type="button" class="btn btn-secondary" id="preview-btn">Preview</button>
+                            <button type="submit" class="btn btn-primary" id="save-btn">Save Snippet</button>
+                        </div>
                     </div>
                     <div id="preview-panel" class="preview-panel hidden"></div>
                 </form>

@@ -81,7 +81,7 @@ textforge/
 - [Setup Guide](docs/guides/setup.md)
 - [Command Reference](docs/guides/commands.md)
 - [Publishing & Store Listing Guide](docs/guides/publishing.md) & [Store Metadata](docs/guides/store-listing.md)
-- [Release Notes (`docs/release/`)](docs/release/release_doc_v1.0.1.md)
+- [Release Notes (`docs/release/`)](docs/release/release_doc_v1.0.2.md)
 - [Privacy Policy](PRIVACY.md)
 - [Security Policy](SECURITY.md)
 

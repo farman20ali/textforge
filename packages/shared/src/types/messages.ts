@@ -13,6 +13,7 @@ export interface ExtensionConfig {
       enabled?: boolean;
       triggerMode?: TriggerMode;
       caseSensitive?: boolean;
+      preserveCase?: boolean;
     };
     analytics?: {
       enabled?: boolean;
@@ -51,7 +52,7 @@ export type BackgroundRequest =
   | { type: 'UPDATE_USAGE'; payload?: { snippetId?: string }; snippetId?: string }
   | { type: 'EXPORT_SNIPPETS' }
   | { type: 'IMPORT_SNIPPETS'; payload: Array<Partial<StoredSnippet> & { shortcut?: any; content?: any }> }
-  | { type: 'RESOLVE_CONTENT'; payload: { content: string } }
+  | { type: 'RESOLVE_CONTENT'; payload: { content: string; page?: { title?: string; url?: string } } }
   | { type: 'SYNC_NOW' }
   | { type: 'GET_VARIABLES' }
   | { type: 'UPSERT_VARIABLE'; payload: { name: string; value?: string } }
@@ -73,4 +74,5 @@ export type RuntimeBroadcast =
 
 export type TabMessage =
   | { type: 'DIRECT_INSERT_TEXT'; payload: { text: string } }
-  | { type: 'INSERT_SNIPPET'; payload: { snippet: StoredSnippet } };
+  | { type: 'INSERT_SNIPPET'; payload: { snippet: StoredSnippet } }
+  | { type: 'OPEN_PALETTE' };

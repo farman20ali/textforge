@@ -43,18 +43,57 @@ describe('TextExpansionEngine', () => {
     };
   });
 
-  test('expands shortcut on Space trigger and positions cursor', () => {
+  test('expands shortcut on Space trigger, positions cursor, and supports 1-key undo', () => {
     const engine = new TextExpansionEngine();
-    engine.load([{ id: '1', shortcut: 'sig', content: 'Best,\n{{cursor}}Ali' }]);
+    engine.load([{ id: '1', shortcut: 'sig', content: 'best,\n{{cursor}}Ali' }]);
 
     const input = makeInput('Thanks sig');
     const event = makeKeyEvent({ key: ' ' });
     const matched = engine.processKeyEvent(event, input);
 
     expect(matched?.id).toBe('1');
-    expect(input.value).toBe('Thanks Best,\nAli');
-    expect(input.selectionStart).toBe('Thanks Best,\n'.length);
+    expect(input.value).toBe('Thanks best,\nAli');
+    expect(input.selectionStart).toBe('Thanks best,\n'.length);
     expect(event.preventDefault).toHaveBeenCalled();
+
+    expect(engine.canUndo(input)).toBe(true);
+    expect(engine.undoLastExpansion(input)).toBe(true);
+    expect(input.value).toBe('Thanks sig');
+    expect(input.selectionStart).toBe('Thanks sig'.length);
+    expect(engine.canUndo(input)).toBe(false);
+  });
+
+  test('ignores case by default while keeping saved snippet casing intact', () => {
+    const engine = new TextExpansionEngine();
+    engine.load([{ id: '1', shortcut: 'ty', content: 'Thank you' }]);
+
+    const upperInput = makeInput('TY');
+    engine.processKeyEvent(makeKeyEvent({ key: ' ' }), upperInput);
+    expect(upperInput.value).toBe('Thank you');
+  });
+
+  test('propagates typed case when preserveCase is enabled', () => {
+    const engine = new TextExpansionEngine();
+    engine.setPreserveCase(true);
+    engine.load([{ id: '1', shortcut: 'ty', content: 'thank you' }]);
+
+    const capInput = makeInput('Ty');
+    engine.processKeyEvent(makeKeyEvent({ key: ' ' }), capInput);
+    expect(capInput.value).toBe('Thank you');
+
+    const upperInput = makeInput('TY');
+    engine.processKeyEvent(makeKeyEvent({ key: ' ' }), upperInput);
+    expect(upperInput.value).toBe('THANK YOU');
+  });
+
+  test('resolves config placeholders during live expansion', () => {
+    const engine = new TextExpansionEngine();
+    engine.setConfig({ modules: { textExpansion: { triggerMode: 'space' } } });
+    engine.load([{ id: '1', shortcut: 'cfg', content: 'trigger={{config:modules.textExpansion.triggerMode}}' }]);
+
+    const input = makeInput('cfg');
+    engine.processKeyEvent(makeKeyEvent({ key: ' ' }), input);
+    expect(input.value).toBe('trigger=space');
   });
 
   test('supports immediate trigger mode via processInputEvent', () => {

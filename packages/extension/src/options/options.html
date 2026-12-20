@@ -31,6 +31,10 @@
                     <button type="button" class="btn btn-secondary" id="add-site-btn">Grant Site</button>
                 </div>
                 <div class="setting-group">
+                    <label>Starter Sites (Click to Grant or Revoke)</label>
+                    <div id="starter-sites-grid" class="starter-grid"></div>
+                </div>
+                <div class="setting-group">
                     <label>Granted Websites</label>
                     <div id="granted-sites-list" class="granted-list"></div>
                 </div>
@@ -55,10 +59,13 @@
                     </select>
                 </div>
                 <div class="setting-group">
-                    <div class="checkbox-group">
-                        <input type="checkbox" id="case-sensitive">
-                        <label for="case-sensitive">Case-sensitive shortcuts</label>
-                    </div>
+                    <label for="case-mode">Shortcut Case Behavior</label>
+                    <select id="case-mode">
+                        <option value="ignore">Ignore case (default — keep saved snippet text)</option>
+                        <option value="propagate">Propagate typed case (e.g. Sig → Capitalized, SIG → UPPERCASE)</option>
+                        <option value="strict">Strict case (shortcut must match exact case)</option>
+                    </select>
+                    <small>Press <code>Ctrl+Z</code> immediately after an expansion to undo it.</small>
                 </div>
             </div>
 
@@ -127,7 +134,7 @@
                         <input type="text" id="manager-shortcut" value="Ctrl+Shift+M" readonly>
                     </div>
                     <div class="setting-group">
-                        <label for="search-shortcut">Search Snippets</label>
+                        <label for="search-shortcut">Quick Palette / Search</label>
                         <input type="text" id="search-shortcut" value="Ctrl+Shift+F" readonly>
                     </div>
                 </div>

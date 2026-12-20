@@ -24,6 +24,8 @@ export const STARTER_SITES: StarterSite[] = [
 export const DYNAMIC_SCRIPT_ID = 'textforge-expander';
 
 export class SitePermissionsModule {
+  private static syncQueue: Promise<string[]> = Promise.resolve([]);
+
   static originPatternFromUrl(rawUrl?: string): string | null {
     if (!rawUrl) return null;
     try {
@@ -82,6 +84,14 @@ export class SitePermissionsModule {
   }
 
   async syncRegisteredContentScripts(): Promise<string[]> {
+    const next = SitePermissionsModule.syncQueue.then(() =>
+      this.syncRegisteredContentScriptsInternal()
+    );
+    SitePermissionsModule.syncQueue = next.catch(() => []);
+    return next;
+  }
+
+  private async syncRegisteredContentScriptsInternal(): Promise<string[]> {
     if (!chrome?.scripting) return [];
     const origins = await this.getGrantedOrigins();
 
@@ -110,7 +120,16 @@ export class SitePermissionsModule {
       if (existing.length > 0) {
         await chrome.scripting.updateContentScripts([scriptDef]);
       } else {
-        await chrome.scripting.registerContentScripts([scriptDef]);
+        try {
+          await chrome.scripting.registerContentScripts([scriptDef]);
+        } catch (regErr: any) {
+          const msg = regErr?.message ? String(regErr.message) : String(regErr || '');
+          if (msg.includes('Duplicate script ID')) {
+            await chrome.scripting.updateContentScripts([scriptDef]);
+          } else {
+            throw regErr;
+          }
+        }
       }
     } catch (error) {
       console.warn('[TextForge] Failed to sync dynamic content scripts:', error);

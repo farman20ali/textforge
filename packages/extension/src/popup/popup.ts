@@ -1,7 +1,7 @@
 /// <reference types="chrome"/>
 /**
  * Popup Script
- * Quick snippet search, copy, insert, global toggle, and per-site permission grant.
+ * Quick snippet search, keyboard navigation, copy, insert, Quick Palette, and per-site permission grant.
  */
 
 import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
@@ -17,12 +17,16 @@ function escapeHtml(value: string): string {
 
 class PopupManager {
   private snippets: any[] = [];
+  private visibleSnippets: any[] = [];
+  private selectedIndex = 0;
   private config: any = {};
   private stats: any = {};
   private isEnabled = true;
+  private isInserting = false;
   private sitePermissions = new SitePermissionsModule();
   private activeOriginPattern: string | null = null;
   private activeHostname = '';
+  private activeTabInfo: { id?: number; title?: string; url?: string } = {};
 
   constructor() {
     this.initialize();
@@ -34,6 +38,7 @@ class PopupManager {
     this.renderSnippets();
     this.updateStats();
     this.updateStatus();
+    (document.getElementById('searchBox') as HTMLInputElement | null)?.focus();
   }
 
   private async refreshSitePermissionBanner() {
@@ -44,6 +49,7 @@ class PopupManager {
 
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      this.activeTabInfo = { id: tab?.id, title: tab?.title, url: tab?.url };
       const origin = SitePermissionsModule.originPatternFromUrl(tab?.url);
       if (!origin) {
         banner.className = 'site-banner unsupported';
@@ -115,10 +121,77 @@ class PopupManager {
   private setupEventListeners() {
     document.getElementById('statusToggle')?.addEventListener('click', this.toggleStatus.bind(this));
     document.getElementById('enableSiteBtn')?.addEventListener('click', this.enableCurrentSite.bind(this));
-    document.getElementById('searchBox')?.addEventListener('input', this.handleSearch.bind(this));
+    const searchBox = document.getElementById('searchBox') as HTMLInputElement | null;
+    searchBox?.addEventListener('input', this.handleSearch.bind(this));
+    searchBox?.addEventListener('keydown', this.handleSearchKeydown.bind(this));
+
     document.getElementById('createBtn')?.addEventListener('click', () => this.openManager({ create: '1' }));
+    document.getElementById('paletteBtn')?.addEventListener('click', this.openInPagePalette.bind(this));
     document.getElementById('manageBtn')?.addEventListener('click', () => this.openManager());
     document.getElementById('settingsBtn')?.addEventListener('click', this.openSettings.bind(this));
+  }
+
+  private handleSearchKeydown(event: KeyboardEvent) {
+    if (this.visibleSnippets.length === 0) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      this.selectedIndex = (this.selectedIndex + 1) % this.visibleSnippets.length;
+      this.highlightSelected();
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      this.selectedIndex =
+        (this.selectedIndex - 1 + this.visibleSnippets.length) % this.visibleSnippets.length;
+      this.highlightSelected();
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const target = this.visibleSnippets[this.selectedIndex];
+      if (target) void this.insertSnippet(target);
+    }
+  }
+
+  private highlightSelected() {
+    const container = document.getElementById('snippetsList');
+    if (!container) return;
+    container.querySelectorAll('.snippet-item').forEach((el, idx) => {
+      el.classList.toggle('selected', idx === this.selectedIndex);
+    });
+  }
+
+  private async openInPagePalette() {
+    const tabId = this.activeTabInfo.id;
+    if (!tabId || !this.activeOriginPattern) {
+      await this.openManager({ search: '1' });
+      return;
+    }
+
+    const sendOpen = () =>
+      new Promise<boolean>((resolve) => {
+        try {
+          chrome.tabs.sendMessage(tabId, { type: 'OPEN_PALETTE' }, () => {
+            if (chrome.runtime.lastError) return resolve(false);
+            resolve(true);
+          });
+        } catch {
+          resolve(false);
+        }
+      });
+
+    let ok = await sendOpen();
+    if (!ok) {
+      try {
+        await chrome.scripting.insertCSS({ target: { tabId }, files: ['content.css'] });
+        await chrome.scripting.executeScript({ target: { tabId }, files: ['content.js'] });
+        ok = await sendOpen();
+      } catch {
+        ok = false;
+      }
+    }
+
+    if (ok) {
+      window.close();
+    } else {
+      await this.openManager({ search: '1' });
+    }
   }
 
   private async toggleStatus() {
@@ -158,6 +231,7 @@ class PopupManager {
 
   private handleSearch(event: Event) {
     const searchTerm = (event.target as HTMLInputElement).value.trim().toLowerCase();
+    this.selectedIndex = 0;
     this.renderSnippets(searchTerm);
   }
 
@@ -177,22 +251,29 @@ class PopupManager {
     });
 
     if (filteredSnippets.length === 0) {
+      this.visibleSnippets = [];
       container.innerHTML = this.renderEmptyState(searchTerm);
       return;
     }
 
-    const visible = filteredSnippets.slice(0, 10);
-    container.innerHTML = visible.map((snippet) => this.renderSnippetItem(snippet)).join('');
+    this.visibleSnippets = filteredSnippets.slice(0, 12);
+    if (this.selectedIndex >= this.visibleSnippets.length) {
+      this.selectedIndex = 0;
+    }
+
+    container.innerHTML = this.visibleSnippets
+      .map((snippet, index) => this.renderSnippetItem(snippet, index === this.selectedIndex))
+      .join('');
 
     container.querySelectorAll('.snippet-item').forEach((item, index) => {
       item.addEventListener('click', (e) => {
         if ((e.target as HTMLElement).closest('.snippet-actions')) return;
-        void this.insertSnippet(visible[index]);
+        void this.insertSnippet(this.visibleSnippets[index]);
       });
       item.addEventListener('keydown', (e) => {
         if ((e as KeyboardEvent).key === 'Enter' && e.target === item) {
           e.preventDefault();
-          void this.insertSnippet(visible[index]);
+          void this.insertSnippet(this.visibleSnippets[index]);
         }
       });
     });
@@ -202,11 +283,14 @@ class PopupManager {
         e.stopPropagation();
         const el = e.currentTarget as HTMLElement;
         const id = el.getAttribute('data-id');
-        const sn = visible.find((s) => s.id === id);
+        const sn = this.visibleSnippets.find((s) => s.id === id);
         if (!sn) return;
         const resolved = await this.sendMessage({
           type: 'RESOLVE_CONTENT',
-          payload: { content: sn.content },
+          payload: {
+            content: sn.content,
+            page: { title: this.activeTabInfo.title, url: this.activeTabInfo.url },
+          },
         });
         if (resolved?.success) {
           try {
@@ -231,44 +315,60 @@ class PopupManager {
     container.querySelectorAll('.insert-resolved').forEach((btn) => {
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        const el = e.currentTarget as HTMLElement;
+        if (this.isInserting) return;
+        const el = e.currentTarget as HTMLButtonElement;
         const id = el.getAttribute('data-id');
-        const sn = visible.find((s) => s.id === id);
+        const sn = this.visibleSnippets.find((s) => s.id === id);
         if (!sn) return;
-        const resolved = await this.sendMessage({
-          type: 'RESOLVE_CONTENT',
-          payload: { content: sn.content },
-        });
-        if (!resolved?.success) return;
 
-        const text = resolved.data.text;
-        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-        if (!activeTab?.id) return;
-
-        const original = el.textContent || '✏️';
+        this.isInserting = true;
+        el.disabled = true;
+        const original = el.textContent || '⚡';
         el.textContent = '…';
-        const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, text);
 
-        if (ok) {
-          await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
-          if (el.isConnected) {
-            el.textContent = '✔';
-            el.classList.add('btn-success');
-          }
-          setTimeout(() => {
-            try {
-              window.close();
-            } catch {}
-          }, 350);
-        } else if (el.isConnected) {
-          el.textContent = 'Err';
-          el.classList.add('btn-error');
-          setTimeout(() => {
+        try {
+          const resolved = await this.sendMessage({
+            type: 'RESOLVE_CONTENT',
+            payload: {
+              content: sn.content,
+              page: { title: this.activeTabInfo.title, url: this.activeTabInfo.url },
+            },
+          });
+          if (!resolved?.success) return;
+
+          const text = resolved.data.text;
+          const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+          if (!activeTab?.id) return;
+
+          const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, text);
+
+          if (ok) {
+            await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
             if (el.isConnected) {
-              el.textContent = original;
-              el.classList.remove('btn-error');
+              el.textContent = '✔';
+              el.classList.add('btn-success');
             }
-          }, 1500);
+            setTimeout(() => {
+              try {
+                window.close();
+              } catch {}
+            }, 350);
+          } else if (el.isConnected) {
+            el.textContent = 'Err';
+            el.classList.add('btn-error');
+            setTimeout(() => {
+              if (el.isConnected) {
+                el.textContent = original;
+                el.classList.remove('btn-error');
+                el.disabled = false;
+              }
+            }, 1500);
+          }
+        } finally {
+          this.isInserting = false;
+          if (el.isConnected && !el.classList.contains('btn-error')) {
+            el.disabled = false;
+          }
         }
       });
     });
@@ -292,7 +392,7 @@ class PopupManager {
             { type: 'DIRECT_INSERT_TEXT', payload: { text } },
             (response) => {
               if (chrome.runtime.lastError) return resolve(false);
-              resolve(response?.success !== false);
+              resolve(response?.success === true);
             }
           );
         } catch {
@@ -311,7 +411,7 @@ class PopupManager {
     }
   }
 
-  private renderSnippetItem(snippet: any): string {
+  private renderSnippetItem(snippet: any, isSelected: boolean): string {
     const rawContent = String(snippet.content || '');
     const truncated = rawContent.length > 100 ? rawContent.substring(0, 100) + '...' : rawContent;
     const safeId = escapeHtml(snippet.id);
@@ -325,13 +425,13 @@ class PopupManager {
       .join('');
 
     return `
-      <div class="snippet-item" data-id="${safeId}" tabindex="0">
+      <div class="snippet-item${isSelected ? ' selected' : ''}" data-id="${safeId}" tabindex="0">
         <div class="snippet-header">
           <div class="snippet-shortcut">${safeShortcut}</div>
           <div class="snippet-actions">
-             <button type="button" class="copy-resolved" data-id="${safeId}" title="Copy resolved">📋</button>
-             <button type="button" class="insert-resolved" data-id="${safeId}" title="Insert into active tab">✏️</button>
-             <button type="button" class="edit-snippet" data-id="${safeId}" title="Edit snippet">⚙️</button>
+             <button type="button" class="copy-resolved" data-id="${safeId}" title="Copy resolved" aria-label="Copy resolved">📋</button>
+             <button type="button" class="insert-resolved" data-id="${safeId}" title="Insert into active tab" aria-label="Insert into active tab">⚡</button>
+             <button type="button" class="edit-snippet" data-id="${safeId}" title="Edit snippet" aria-label="Edit snippet">✏️</button>
           </div>
         </div>
         <div class="snippet-content">${safeContent}</div>
@@ -360,19 +460,30 @@ class PopupManager {
   }
 
   private async insertSnippet(snippet: any) {
-    const resolved = await this.sendMessage({
-      type: 'RESOLVE_CONTENT',
-      payload: { content: snippet.content },
-    });
-    if (!resolved?.success) return;
+    if (!snippet || this.isInserting) return;
+    this.isInserting = true;
+    try {
+      const resolved = await this.sendMessage({
+        type: 'RESOLVE_CONTENT',
+        payload: {
+          content: snippet.content,
+          page: { title: this.activeTabInfo.title, url: this.activeTabInfo.url },
+        },
+      });
+      if (!resolved?.success) return;
 
-    const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (activeTab?.id) {
-      const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, resolved.data.text);
-      if (ok && snippet.id) {
-        await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (activeTab?.id) {
+        const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, resolved.data.text);
+        if (ok) {
+          if (snippet.id) {
+            await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
+          }
+          window.close();
+        }
       }
-      window.close();
+    } finally {
+      this.isInserting = false;
     }
   }
 
@@ -383,6 +494,31 @@ class PopupManager {
     if (params?.q) url.searchParams.set('q', params.q);
     if (params?.edit) url.searchParams.set('edit', params.edit);
     if (params?.create) url.searchParams.set('create', params.create);
+
+    try {
+      const existingTabs = await chrome.tabs.query({ url: `${baseUrl}*` });
+      const existing = existingTabs.find((tab) => typeof tab.id === 'number');
+      if (existing?.id !== undefined) {
+        if (typeof existing.windowId === 'number') {
+          await chrome.windows.update(existing.windowId, { focused: true }).catch(() => {});
+        }
+        await chrome.tabs.update(existing.id, { active: true });
+        try {
+          const ack = await chrome.tabs.sendMessage(existing.id, {
+            type: 'MANAGER_OPEN_ACTION',
+            payload: params || {},
+          });
+          if (ack?.success) {
+            window.close();
+            return;
+          }
+        } catch {}
+        await chrome.tabs.update(existing.id, { url: url.toString(), active: true });
+        window.close();
+        return;
+      }
+    } catch {}
+
     await chrome.tabs.create({ url: url.toString() });
     window.close();
   }
@@ -393,8 +529,13 @@ class PopupManager {
   }
 
   private updateStats() {
+    const totalEl = document.getElementById('totalSnippets');
     const snippetsUsedElement = document.getElementById('snippetsUsed');
     const timeSavedElement = document.getElementById('timeSaved');
+
+    if (totalEl) {
+      totalEl.textContent = String(this.stats.totalSnippets ?? this.snippets.length ?? 0);
+    }
 
     if (snippetsUsedElement) {
       snippetsUsedElement.textContent = String(this.stats.totalUsage ?? 0);

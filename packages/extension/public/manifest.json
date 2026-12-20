@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "TextForge - Local Text Expander",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "alienhub",
   "description": "Open-source, local-first text expansion. Create unlimited shortcuts with dynamic placeholders and variables.",
   "icons": {

@@ -4,6 +4,7 @@
  */
 
 import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
+import { TextExpansionEngine } from '../modules/expansion/TextExpansionEngine';
 
 document.addEventListener('DOMContentLoaded', () => {
   const sitePermissions = new SitePermissionsModule();
@@ -12,6 +13,37 @@ document.addEventListener('DOMContentLoaded', () => {
   const openSettingsBtn = document.getElementById('openSettingsBtn');
   const enableStarterSitesBtn = document.getElementById('enableStarterSitesBtn');
   const statusEl = document.getElementById('starterStatus');
+  const playground = document.getElementById('welcomePlayground') as HTMLTextAreaElement | null;
+  const playgroundHint = document.getElementById('playgroundHint');
+
+  if (playground) {
+    const engine = new TextExpansionEngine();
+    engine.load([
+      {
+        id: 'demo-hello',
+        shortcut: 'hello',
+        content: 'Hello, World! This is your first TextForge snippet.',
+      },
+      {
+        id: 'demo-sig',
+        shortcut: 'sig',
+        content: 'Best regards,\nTextForge User\nSent on {{date}} at {{time}}',
+      },
+    ]);
+
+    playground.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && engine.canUndo(playground)) {
+        e.preventDefault();
+        engine.undoLastExpansion(playground);
+        if (playgroundHint) playgroundHint.textContent = 'Expansion undone!';
+        return;
+      }
+      const match = engine.processKeyEvent(e, playground);
+      if (match && playgroundHint) {
+        playgroundHint.textContent = `Expanded "${match.shortcut}"! Press Ctrl+Z to undo or keep typing.`;
+      }
+    });
+  }
 
   getStartedBtn?.addEventListener('click', (e) => {
     e.preventDefault();

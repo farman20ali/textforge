@@ -12,6 +12,39 @@ describe('PlaceholderResolver', () => {
     expect(res.text).toBe('2026-12-20 | 20/12/2026 | 14:05 | 14:05:09');
   });
 
+  test('resolves relative date offsets with optional format', () => {
+    const resolver = new PlaceholderResolver();
+    const res = resolver.resolve('{{date:+7d}} | {{date:-2w:DD/MM/YYYY}} | {{date:+1y}}', {
+      now: fixedNow,
+    });
+    expect(res.text).toBe('2026-12-27 | 06/12/2026 | 2027-12-20');
+  });
+
+  test('resolves text transforms, random, and page context', () => {
+    const resolver = new PlaceholderResolver();
+    const res = resolver.resolve(
+      '{{uppercase:hello}} {{lowercase:WORLD}} {{capitalize:textForge}} | {{page:title}} ({{page:url}})',
+      { page: { title: 'Inbox', url: 'https://mail.google.com/' } }
+    );
+    expect(res.text).toBe('HELLO world Textforge | Inbox (https://mail.google.com/)');
+
+    const rnd = resolver.resolve('{{random:alpha,beta}}');
+    expect(['alpha', 'beta']).toContain(rnd.text);
+  });
+
+  test('resolves nested snippets and guards against infinite cycles', () => {
+    const resolver = new PlaceholderResolver();
+    resolver.setSnippets([
+      { shortcut: 'name', content: 'Ali' },
+      { shortcut: 'greet', content: 'Hello {{snippet:name}}!' },
+      { shortcut: 'loopA', content: 'A->{{snippet:loopB}}' },
+      { shortcut: 'loopB', content: 'B->{{snippet:loopA}}' },
+    ]);
+
+    expect(resolver.resolve('{{snippet:greet}}').text).toBe('Hello Ali!');
+    expect(resolver.resolve('{{snippet:loopA}}').text).toBe('A->B->');
+  });
+
   test('resolves persistent variables, defaults, and missing variables safely', () => {
     const resolver = new PlaceholderResolver();
     resolver.setPersistentVariables([{ name: 'MyName', value: 'Ali' }]);

@@ -228,7 +228,7 @@ export interface APIConfig {
 export const defaultConfig: AppConfig = {
   app: {
     name: "TextForge",
-    version: "1.0.1",
+    version: "1.0.2",
     environment: "production",
     debug: false,
     locale: "en-US",
@@ -239,7 +239,7 @@ export const defaultConfig: AppConfig = {
       enabled: true,
       triggerMode: "space",
       caseSensitive: false,
-      preserveCase: true,
+      preserveCase: false,
       undoSupport: true,
       maxSnippetLength: 10000,
       allowedDomains: ["*"],
