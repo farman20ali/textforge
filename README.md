@@ -1,8 +1,7 @@
 # TextForge
 
 [![CI](https://github.com/farman20ali/textforge/actions/workflows/ci.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/ci.yml)
-[![CodeQL](https://github.com/farman20ali/textforge/actions/workflows/codeql.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/codeql.yml)
-[![Security Checks](https://github.com/farman20ali/textforge/actions/workflows/security.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/security.yml)
+[![Pages](https://github.com/farman20ali/textforge/actions/workflows/pages.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/pages.yml)
 [![License](https://img.shields.io/badge/License-Apache_2.0-indigo.svg)](LICENSE)
 
 By **alienhub** · **The open-source, local-first text expander you can audit.**
@@ -55,7 +54,7 @@ npm run release      # Build, validate, and package Chrome + Firefox zips
 
 ```text
 textforge/
-├── .github/                  # CI, CodeQL, gitleaks, Pages, Release provenance, templates
+├── .github/                  # Unified CI/Security, Pages & Release workflows, Dependabot, templates
 ├── docs/
 │   ├── architecture/         # ADRs and schema specifications
 │   ├── guides/               # Setup, commands, and store publishing guides
