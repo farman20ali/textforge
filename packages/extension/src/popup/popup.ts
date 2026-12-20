@@ -1,8 +1,10 @@
 /// <reference types="chrome"/>
 /**
  * Popup Script
- * Quick snippet search, copy, insert, and global toggle.
+ * Quick snippet search, copy, insert, global toggle, and per-site permission grant.
  */
+
+import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
 
 function escapeHtml(value: string): string {
   return String(value ?? '')
@@ -18,17 +20,68 @@ class PopupManager {
   private config: any = {};
   private stats: any = {};
   private isEnabled = true;
+  private sitePermissions = new SitePermissionsModule();
+  private activeOriginPattern: string | null = null;
+  private activeHostname = '';
 
   constructor() {
     this.initialize();
   }
 
   private async initialize() {
-    await this.loadData();
+    await Promise.all([this.loadData(), this.refreshSitePermissionBanner()]);
     this.setupEventListeners();
     this.renderSnippets();
     this.updateStats();
     this.updateStatus();
+  }
+
+  private async refreshSitePermissionBanner() {
+    const banner = document.getElementById('siteBanner');
+    const textEl = document.getElementById('siteStatusText');
+    const btn = document.getElementById('enableSiteBtn') as HTMLButtonElement | null;
+    if (!banner || !textEl || !btn) return;
+
+    try {
+      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      const origin = SitePermissionsModule.originPatternFromUrl(tab?.url);
+      if (!origin) {
+        banner.className = 'site-banner unsupported';
+        textEl.textContent = 'Auto-expansion unavailable on browser pages';
+        btn.style.display = 'none';
+        return;
+      }
+
+      this.activeOriginPattern = origin;
+      this.activeHostname = new URL(tab.url!).hostname;
+      const granted = await this.sitePermissions.hasOriginPermission(origin);
+
+      if (granted) {
+        banner.className = 'site-banner granted';
+        textEl.textContent = `Enabled on ${this.activeHostname}`;
+        btn.style.display = 'none';
+      } else {
+        banner.className = 'site-banner';
+        textEl.textContent = `Site access not granted for ${this.activeHostname}`;
+        btn.style.display = 'inline-block';
+      }
+    } catch {
+      banner.className = 'site-banner unsupported';
+      textEl.textContent = 'Manage site permissions in Settings';
+      btn.style.display = 'none';
+    }
+  }
+
+  private async enableCurrentSite() {
+    if (!this.activeOriginPattern) return;
+    const granted = await this.sitePermissions.requestOrigins([this.activeOriginPattern]);
+    if (granted) {
+      await this.sendMessage({
+        type: 'SYNC_SITE_PERMISSIONS',
+        payload: { origins: [this.activeOriginPattern] },
+      });
+    }
+    await this.refreshSitePermissionBanner();
   }
 
   private async loadData() {
@@ -61,6 +114,7 @@ class PopupManager {
 
   private setupEventListeners() {
     document.getElementById('statusToggle')?.addEventListener('click', this.toggleStatus.bind(this));
+    document.getElementById('enableSiteBtn')?.addEventListener('click', this.enableCurrentSite.bind(this));
     document.getElementById('searchBox')?.addEventListener('input', this.handleSearch.bind(this));
     document.getElementById('createBtn')?.addEventListener('click', () => this.openManager());
     document.getElementById('manageBtn')?.addEventListener('click', () => this.openManager());
@@ -187,20 +241,7 @@ class PopupManager {
 
         const original = el.textContent || '✏️';
         el.textContent = '…';
-        const ok = await new Promise<boolean>((resolve) => {
-          try {
-            chrome.tabs.sendMessage(
-              activeTab.id!,
-              { type: 'DIRECT_INSERT_TEXT', payload: { text } },
-              () => {
-                if (chrome.runtime.lastError) return resolve(false);
-                resolve(true);
-              }
-            );
-          } catch {
-            resolve(false);
-          }
-        });
+        const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, text);
 
         if (ok) {
           await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
@@ -234,6 +275,35 @@ class PopupManager {
         await this.openManager({ edit: id });
       });
     });
+  }
+
+  private async sendDirectInsertWithActiveTabFallback(tabId: number, text: string): Promise<boolean> {
+    const attempt = () =>
+      new Promise<boolean>((resolve) => {
+        try {
+          chrome.tabs.sendMessage(
+            tabId,
+            { type: 'DIRECT_INSERT_TEXT', payload: { text } },
+            () => {
+              if (chrome.runtime.lastError) return resolve(false);
+              resolve(true);
+            }
+          );
+        } catch {
+          resolve(false);
+        }
+      });
+
+    if (await attempt()) return true;
+
+    // Fallback via activeTab + scripting when content script is not yet injected on this domain
+    try {
+      await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: ['content.css'] });
+      await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] });
+      return await attempt();
+    } catch {
+      return false;
+    }
   }
 
   private renderSnippetItem(snippet: any): string {
@@ -279,26 +349,25 @@ class PopupManager {
       <div class="empty-state">
         <div class="empty-icon">✨</div>
         <div>No snippets yet</div>
-        <div style="font-size: 12px; margin-top: 8px;">Create your first snippet to get started</div>
+        <div class="empty-sub">Create your first snippet to get started</div>
       </div>
     `;
   }
 
   private async insertSnippet(snippet: any) {
+    const resolved = await this.sendMessage({
+      type: 'RESOLVE_CONTENT',
+      payload: { content: snippet.content },
+    });
+    if (!resolved?.success) return;
+
     const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (activeTab?.id) {
-      try {
-        chrome.tabs.sendMessage(
-          activeTab.id,
-          { type: 'INSERT_SNIPPET', payload: { snippet } },
-          () => {
-            void chrome.runtime.lastError;
-            window.close();
-          }
-        );
-      } catch {
-        window.close();
+      const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, resolved.data.text);
+      if (ok && snippet.id) {
+        await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
       }
+      window.close();
     }
   }
 

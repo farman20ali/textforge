@@ -4,111 +4,18 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Welcome to TextForge</title>
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            margin: 0;
-            padding: 24px;
-            background: linear-gradient(135deg, #4f46e5 0%, #6366f1 100%);
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: #1e293b;
-        }
-        .welcome-container {
-            background: #ffffff;
-            padding: 44px;
-            border-radius: 16px;
-            box-shadow: 0 20px 50px rgba(15, 23, 42, 0.22);
-            text-align: center;
-            max-width: 540px;
-            width: 100%;
-        }
-        .logo {
-            width: 60px;
-            height: 60px;
-            margin: 0 auto 16px;
-            border-radius: 14px;
-            background: #eef2ff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-        }
-        h1 {
-            color: #1e293b;
-            margin: 0 0 12px;
-            font-size: 28px;
-        }
-        p {
-            color: #475569;
-            line-height: 1.6;
-            margin: 0 0 28px;
-            font-size: 15px;
-        }
-        .cta-button {
-            background: #4f46e5;
-            color: #ffffff;
-            padding: 13px 28px;
-            border: none;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            display: inline-block;
-            transition: background 0.15s;
-        }
-        .cta-button:hover {
-            background: #4338ca;
-        }
-        .features {
-            margin: 0 0 28px;
-            text-align: left;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 10px;
-            padding: 16px 20px;
-        }
-        .feature {
-            margin-bottom: 12px;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            font-size: 14px;
-            color: #334155;
-        }
-        .feature:last-child {
-            margin-bottom: 0;
-        }
-        .feature-icon {
-            font-size: 18px;
-            flex-shrink: 0;
-        }
-        code {
-            background: #eef2ff;
-            color: #4338ca;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-            font-size: 12px;
-        }
-    </style>
+    <link rel="stylesheet" href="welcome.css">
 </head>
 <body>
     <div class="welcome-container">
         <div class="logo" aria-hidden="true">⚡</div>
         <h1>Welcome to TextForge</h1>
-        <p>The open-source, local-first text expander. Create unlimited shortcuts and expand them anywhere with zero tracking.</p>
+        <p class="subtitle">The open-source, local-first text expander by <strong>alienhub</strong>. Unlimited shortcuts, zero tracking, and strict per-site permissions.</p>
 
         <div class="features">
             <div class="feature">
                 <span class="feature-icon">🚀</span>
-                <span><strong>Unlimited local snippets</strong> — try typing <code>hello</code> + Space in any text box</span>
+                <span><strong>Unlimited local snippets</strong> — try typing <code>hello</code> + Space once you enable a site</span>
             </div>
             <div class="feature">
                 <span class="feature-icon">💡</span>
@@ -116,7 +23,7 @@
             </div>
             <div class="feature">
                 <span class="feature-icon">🔒</span>
-                <span><strong>100% local &amp; auditable</strong> — zero network requests, skips password &amp; card fields</span>
+                <span><strong>Zero network requests</strong> — enforced by CSP (<code>connect-src 'none'</code>); skips password &amp; card fields</span>
             </div>
             <div class="feature">
                 <span class="feature-icon">⌨️</span>
@@ -124,9 +31,19 @@
             </div>
         </div>
 
-        <button type="button" class="cta-button" id="getStartedBtn">
-            Open Snippet Manager
-        </button>
+        <div class="permission-box">
+            <h2>Grant Site Access Only Where You Need It</h2>
+            <p>TextForge does not request access to all websites at install. Enable popular starter sites (Gmail, Outlook, Slack, LinkedIn, WhatsApp Web, Notion, GitHub, Jira) in one click, or enable individual sites anytime from the popup.</p>
+            <div class="button-row">
+                <button type="button" class="cta-button" id="enableStarterSitesBtn">Enable Starter Sites</button>
+                <button type="button" class="secondary-button" id="openSettingsBtn">Choose Sites in Settings</button>
+            </div>
+            <div class="permission-status" id="starterStatus" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="button-row">
+            <button type="button" class="cta-button" id="getStartedBtn">Open Snippet Manager</button>
+        </div>
     </div>
     <script defer src="welcome.js"></script>
 </body>

@@ -2,7 +2,7 @@
 
 /**
  * Extension Validation Script
- * Checks if all required files and manifest entries are present in packages/extension/dist.
+ * Verifies required files, strict CSP, and minimal manifest permissions in packages/extension/dist.
  */
 
 const fs = require('fs');
@@ -19,13 +19,16 @@ const requiredFiles = [
   'content.css',
   'popup.html',
   'popup.js',
+  'popup.css',
   'options.html',
   'options.js',
+  'options.css',
   'manager.html',
   'manager.js',
   'manager.css',
   'welcome.html',
   'welcome.js',
+  'welcome.css',
   'icons/icon16.png',
   'icons/icon32.png',
   'icons/icon48.png',
@@ -49,13 +52,41 @@ try {
 
   console.log(`  ✅ Manifest version: ${manifest.manifest_version}`);
 
-  const requiredManifestFields = ['name', 'version', 'background', 'content_scripts', 'permissions'];
+  const requiredManifestFields = ['name', 'version', 'background', 'permissions'];
   requiredManifestFields.forEach((field) => {
     const exists = Object.prototype.hasOwnProperty.call(manifest, field);
     const status = exists ? '✅' : '❌';
     console.log(`  ${status} ${field}`);
     if (!exists) allValid = false;
   });
+
+  // Security & trust guard: fail if broad <all_urls> host access is requested by default
+  const hostPerms = Array.isArray(manifest.host_permissions) ? manifest.host_permissions : [];
+  if (hostPerms.length > 0) {
+    console.log(`  ❌ host_permissions must be empty (use optional_host_permissions): ${hostPerms.join(', ')}`);
+    allValid = false;
+  } else {
+    console.log('  ✅ No broad host_permissions in default manifest');
+  }
+
+  const staticContentScripts = Array.isArray(manifest.content_scripts) ? manifest.content_scripts : [];
+  const hasBroadContentScript = staticContentScripts.some((cs) =>
+    Array.isArray(cs.matches) && cs.matches.some((m) => m === '<all_urls>' || m === '*://*/*')
+  );
+  if (hasBroadContentScript) {
+    console.log('  ❌ Static content_scripts must not match <all_urls>');
+    allValid = false;
+  } else {
+    console.log('  ✅ No static <all_urls> content_scripts');
+  }
+
+  const csp = manifest.content_security_policy?.extension_pages || '';
+  if (!csp.includes("connect-src 'none'")) {
+    console.log("  ❌ extension_pages CSP must enforce connect-src 'none'");
+    allValid = false;
+  } else {
+    console.log("  ✅ Zero-network CSP enforced (connect-src 'none')");
+  }
 
   if (manifest.storage && manifest.storage.managed_schema) {
     console.log('  ❌ Found problematic managed_schema reference');
@@ -72,11 +103,11 @@ console.log('\n' + '='.repeat(50));
 
 if (allValid) {
   console.log('🎉 VALIDATION PASSED!');
-  console.log('✅ Extension is ready to load in Chrome / Edge');
+  console.log('✅ Extension is ready to load in Chrome / Edge / Firefox');
   console.log(`📁 Unpacked folder: ${distPath}`);
 } else {
   console.log('❌ VALIDATION FAILED!');
-  console.log('🔧 Please fix the issues above before loading the extension.');
+  console.log('🔧 Please fix the issues above before loading or packaging the extension.');
   process.exit(1);
 }
 

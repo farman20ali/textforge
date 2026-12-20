@@ -631,6 +631,7 @@ class SnippetManager {
         a.download = `textforge-snippets-${new Date().toISOString().split('T')[0]}.json`;
         a.click();
         URL.revokeObjectURL(url);
+        chrome.runtime.sendMessage({ type: 'RECORD_BACKUP' }).catch(() => {});
 
         this.showToast('Snippets exported successfully!', 'success');
       } else {

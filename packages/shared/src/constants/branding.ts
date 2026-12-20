@@ -44,7 +44,7 @@ export const BRANDING = {
   /**
    * Homepage URL
    */
-  HOMEPAGE_URL: 'https://github.com/farman20ali/textforge',
+  HOMEPAGE_URL: 'https://farman20ali.github.io/textforge/',
   
   /**
    * Support/Help URL
@@ -59,7 +59,7 @@ export const BRANDING = {
   /**
    * Privacy Policy URL
    */
-  PRIVACY_URL: 'https://github.com/farman20ali/textforge/blob/master/PRIVACY.md',
+  PRIVACY_URL: 'https://farman20ali.github.io/textforge/privacy.html',
   
   /**
    * Terms of Service URL

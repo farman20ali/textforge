@@ -12,7 +12,7 @@ module.exports = (env, argv) => {
       popup: './src/popup/popup.ts',
       options: './src/options/options.ts',
       manager: './src/manager/manager.js',
-      welcome: './src/welcome/welcome.js'
+      welcome: './src/welcome/welcome.ts'
     },
     
     module: {
@@ -49,7 +49,10 @@ module.exports = (env, argv) => {
         patterns: [
           { from: 'public', to: '.', globOptions: { ignore: ['**/README.md'] } },
           { from: '../shared/config', to: 'config', noErrorOnMissing: true },
-          { from: 'src/manager/manager.css', to: 'manager.css' }
+          { from: 'src/manager/manager.css', to: 'manager.css' },
+          { from: 'src/popup/popup.css', to: 'popup.css' },
+          { from: 'src/options/options.css', to: 'options.css' },
+          { from: 'src/welcome/welcome.css', to: 'welcome.css' }
         ],
       }),
       

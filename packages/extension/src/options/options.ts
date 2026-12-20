@@ -1,6 +1,9 @@
+/// <reference types="chrome"/>
 /**
- * Options page script for extension settings.
+ * Options page script for extension settings, site permissions, and privacy audit.
  */
+
+import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
 
 const DEFAULT_EXTENSION_CONFIG = {
   modules: {
@@ -10,8 +13,20 @@ const DEFAULT_EXTENSION_CONFIG = {
   domains: { mode: 'allow', list: [] as string[] },
 };
 
+function normalizeOriginInput(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+    return SitePermissionsModule.originPatternFromUrl(trimmed);
+  }
+  const cleanHost = trimmed.replace(/\/.*$/, '');
+  if (!cleanHost) return null;
+  return `https://${cleanHost}/*`;
+}
+
 class OptionsManager {
   private config: any = {};
+  private sitePermissions = new SitePermissionsModule();
 
   constructor() {
     this.init();
@@ -21,16 +36,13 @@ class OptionsManager {
     await this.loadConfig();
     this.setupEventListeners();
     this.populateSettings();
+    await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
   }
 
   private async loadConfig() {
     try {
       const response = await chrome.runtime.sendMessage({ type: 'GET_CONFIG' });
-      if (response?.success) {
-        this.config = response.data || {};
-      } else {
-        this.config = {};
-      }
+      this.config = response?.success ? response.data || {} : {};
     } catch (error) {
       console.error('Failed to load config:', error);
       this.config = {};
@@ -41,10 +53,147 @@ class OptionsManager {
     document.getElementById('save-settings')?.addEventListener('click', this.saveSettings.bind(this));
     document.getElementById('reset-settings')?.addEventListener('click', this.resetSettings.bind(this));
     document.getElementById('export-backup')?.addEventListener('click', this.exportBackup.bind(this));
+    document.getElementById('delete-all-data')?.addEventListener('click', this.deleteAllData.bind(this));
+
+    document
+      .getElementById('enable-starter-sites')
+      ?.addEventListener('click', this.enableStarterSites.bind(this));
+    document
+      .getElementById('enable-all-sites')
+      ?.addEventListener('click', this.enableAllSites.bind(this));
+    document
+      .getElementById('revoke-all-sites')
+      ?.addEventListener('click', this.revokeAllSites.bind(this));
+    document
+      .getElementById('add-site-btn')
+      ?.addEventListener('click', this.grantCustomSite.bind(this));
 
     document.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
       checkbox.addEventListener('change', this.handleCheckboxChange.bind(this));
     });
+  }
+
+  private async refreshGrantedSites() {
+    const container = document.getElementById('granted-sites-list');
+    if (!container) return;
+
+    const origins = await this.sitePermissions.getGrantedOrigins();
+    container.innerHTML = '';
+
+    if (origins.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'hint';
+      empty.textContent =
+        'No websites granted yet. Click "Enable Starter Sites" or grant a site from the popup.';
+      container.appendChild(empty);
+      return;
+    }
+
+    origins.forEach((origin) => {
+      const row = document.createElement('div');
+      row.className = 'granted-item';
+
+      const label = document.createElement('span');
+      label.className = 'granted-origin';
+      label.textContent = origin;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'btn btn-danger btn-small';
+      btn.textContent = 'Revoke';
+      btn.addEventListener('click', async () => {
+        await this.sitePermissions.removeOrigins([origin]);
+        await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
+        await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+        this.showStatus(`Revoked permission for ${origin}`, 'info');
+      });
+
+      row.append(label, btn);
+      container.appendChild(row);
+    });
+  }
+
+  private async enableStarterSites() {
+    const origins = SitePermissionsModule.getAllStarterOrigins();
+    const granted = await this.sitePermissions.requestOrigins(origins);
+    if (granted) {
+      await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins } });
+      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      this.showStatus('Starter sites enabled!', 'success');
+    } else {
+      this.showStatus('Site permission request was cancelled', 'info');
+    }
+  }
+
+  private async enableAllSites() {
+    const origins = ['https://*/*', 'http://*/*'];
+    const granted = await this.sitePermissions.requestOrigins(origins);
+    if (granted) {
+      await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins } });
+      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      this.showStatus('Enabled on all HTTP/HTTPS websites', 'success');
+    } else {
+      this.showStatus('All-sites permission request was cancelled', 'info');
+    }
+  }
+
+  private async revokeAllSites() {
+    const origins = await this.sitePermissions.getGrantedOrigins();
+    if (origins.length === 0) {
+      this.showStatus('No site permissions to revoke', 'info');
+      return;
+    }
+    await this.sitePermissions.removeOrigins(origins);
+    await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
+    await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+    this.showStatus('Revoked all website permissions', 'success');
+  }
+
+  private async grantCustomSite() {
+    const input = document.getElementById('custom-site-input') as HTMLInputElement | null;
+    if (!input) return;
+    const origin = normalizeOriginInput(input.value);
+    if (!origin) {
+      this.showStatus('Enter a valid domain or https:// origin', 'error');
+      return;
+    }
+
+    const granted = await this.sitePermissions.requestOrigins([origin]);
+    if (granted) {
+      input.value = '';
+      await chrome.runtime.sendMessage({
+        type: 'SYNC_SITE_PERMISSIONS',
+        payload: { origins: [origin] },
+      });
+      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      this.showStatus(`Enabled on ${origin}`, 'success');
+    } else {
+      this.showStatus('Permission request was cancelled', 'info');
+    }
+  }
+
+  private async refreshPrivacySummary() {
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'GET_PRIVACY_SUMMARY' });
+      if (!res?.success || !res.data) return;
+
+      const reqEl = document.getElementById('privacy-requests');
+      const cspEl = document.getElementById('privacy-csp');
+      const storageEl = document.getElementById('privacy-storage');
+      const backupEl = document.getElementById('last-backup');
+
+      if (reqEl) reqEl.textContent = `${res.data.outboundRequests ?? 0} (Offline)`;
+      if (cspEl) cspEl.textContent = res.data.networkPolicy || "connect-src 'none'";
+      if (storageEl) {
+        const bytes = Number(res.data.storageBytes || 0);
+        storageEl.textContent =
+          bytes >= 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${bytes} B`;
+      }
+      if (backupEl) {
+        const ts = res.data.backupMeta?.lastBackupAt;
+        backupEl.textContent = ts ? new Date(ts).toLocaleDateString() : 'Not exported';
+      }
+    } catch {}
   }
 
   private populateSettings() {
@@ -182,16 +331,38 @@ class OptionsManager {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1500);
 
-      const lastBackupEl = document.getElementById('last-backup');
-      if (lastBackupEl) {
-        lastBackupEl.textContent = new Date().toLocaleTimeString();
-      }
+      await chrome.runtime.sendMessage({ type: 'RECORD_BACKUP' });
+      await this.refreshPrivacySummary();
       this.showStatus('Local backup exported!', 'success');
     } catch (error) {
       console.error('Backup export failed:', error);
       this.showStatus('Failed to export backup', 'error');
     } finally {
       btn.disabled = false;
+    }
+  }
+
+  private async deleteAllData() {
+    if (
+      !confirm(
+        'Delete all local snippets, variables, and settings? Export a backup first if you want to keep them.'
+      )
+    ) {
+      return;
+    }
+
+    try {
+      const res = await chrome.runtime.sendMessage({ type: 'DELETE_ALL_DATA' });
+      if (res?.success) {
+        await this.loadConfig();
+        this.populateSettings();
+        await this.refreshPrivacySummary();
+        this.showStatus('All local data cleared', 'success');
+      } else {
+        throw new Error(res?.error || 'Delete failed');
+      }
+    } catch {
+      this.showStatus('Failed to delete local data', 'error');
     }
   }
 

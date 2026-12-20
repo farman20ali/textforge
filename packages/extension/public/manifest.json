@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "TextForge - Text Expansion & Automation",
+  "name": "TextForge - Local Text Expander",
   "version": "1.0.1",
+  "author": "alienhub",
   "description": "Open-source, local-first text expansion. Create unlimited shortcuts with dynamic placeholders and variables.",
   "icons": {
     "16": "icons/icon16.png",
@@ -12,10 +13,16 @@
   "permissions": [
     "storage",
     "activeTab",
-    "clipboardWrite"
+    "scripting",
+    "commands",
+    "alarms"
   ],
-  "host_permissions": [
-    "<all_urls>"
+  "optional_permissions": [
+    "clipboardRead"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -24,21 +31,6 @@
     "default_popup": "popup.html",
     "default_title": "TextForge"
   },
-  "content_scripts": [
-    {
-      "matches": [
-        "<all_urls>"
-      ],
-      "js": [
-        "content.js"
-      ],
-      "css": [
-        "content.css"
-      ],
-      "run_at": "document_end",
-      "all_frames": true
-    }
-  ],
   "commands": {
     "toggle_expansion": {
       "suggested_key": {
@@ -63,9 +55,9 @@
     }
   },
   "content_security_policy": {
-    "extension_pages": "script-src 'self'; object-src 'self'"
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'self'; connect-src 'none';"
   },
-  "minimum_chrome_version": "88",
+  "minimum_chrome_version": "102",
   "options_page": "options.html",
   "omnibox": {
     "keyword": "tf"
