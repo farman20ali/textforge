@@ -3,7 +3,7 @@
 - **Tag:** `v1.0.1`
 - **Version:** `1.0.1`
 - **Date:** 2026-12-20
-- **Commit:** `774c126`
+- **Commit:** `2a58928`
 - **Publisher:** alienhub
 - **License:** Apache-2.0
 
@@ -29,39 +29,12 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.1.zip` | Chrome Web Store / Edge Add-ons | 43.34 KB (44378 bytes) | `ec9e443e0d9e4f9b8d2d39fc34553651ac118967f876515b6039d8474a5f68ce` |
-| `textforge-firefox-v1.0.1.zip` | Firefox Add-ons (AMO) | 43.38 KB (44425 bytes) | `bf88ba886de18a6c5f60d45b0dc5ca681768dd0e343c1be090335f75457d9331` |
+| `textforge-chrome-v1.0.1.zip` | Chrome Web Store / Edge Add-ons | 43.26 KB (44303 bytes) | `5e3ca5d8db46d2dd7a4b53e406b19464d2ac2dcd04d25135e30f25c35a52df1d` |
+| `textforge-firefox-v1.0.1.zip` | Firefox Add-ons (AMO) | 43.32 KB (44357 bytes) | `0e92bacc3c21ea292a5c6c5e2356e910c990c03fe97d9b2faf9f0e66435a5f6e` |
 
 ## Commits Included
 
-- Merge pull request #7 from farman20ali/dependabot/github_actions/gitleaks/gitleaks-action-3 (9c5509d)
-- Merge pull request #8 from farman20ali/dependabot/npm_and_yarn/types/node-26.6.12 (1db7fe8)
-- Merge pull request #11 from farman20ali/dependabot/npm_and_yarn/archiver-8.0.0 (be82b6e)
-- Merge pull request #4 from farman20ali/dependabot/github_actions/github/codeql-action-4 (d47cbdd)
-- Merge pull request #2 from farman20ali/dependabot/github_actions/actions/deploy-pages-5 (33896bd)
-- Merge pull request #9 from farman20ali/dependabot/npm_and_yarn/webpack-cli-7.3.3 (8904099)
-- Merge pull request #3 from farman20ali/dependabot/github_actions/actions/configure-pages-6 (e8e7637)
-- Merge pull request #5 from farman20ali/dependabot/github_actions/actions/attest-build-provenance-4 (a37068f)
-- chore(deps-dev): bump archiver from 7.0.1 to 8.0.0 (02f14e1)
-- chore(deps-dev): bump webpack-cli from 5.1.4 to 7.3.3 (17de23c)
-- chore(deps-dev): bump @types/node from 20.19.43 to 26.6.12 (389109f)
-- chore(deps): bump gitleaks/gitleaks-action from 2 to 3 (38a12bf)
-- chore(deps): bump actions/attest-build-provenance from 2 to 4 (2f157d8)
-- chore(deps): bump github/codeql-action from 3 to 4 (993a7cb)
-- chore(deps): bump actions/configure-pages from 5 to 6 (89d98a7)
-- chore(deps): bump actions/deploy-pages from 4 to 5 (6db9699)
-- Merge pull request #1 from farman20ali/refactor (abf883c)
-- ci: add unified GitHub Actions CI workflow and update README badges (90534f6)
-- feat(release): add automated release workflow, documentation, and guides (aa486a4)
-- feat: add GitHub Actions workflows for CI, security checks, and releases (3137d44)
-- feat: add extension boilerplate, modules, CI/CD workflows, and documentation (9357cf9)
-- chore: reorganize repository structure, add CI workflow, and update documentation (aa57641)
-- fixes: version upgradation files, also removing pro upgrade (1c9925c)
-- updated contacts (143f790)
-- screenshots and images added (f5215c4)
-- fix : manifest file (abe8c00)
-- release updates (e44fa49)
-- textforge extension : for automation of text and expansion (8abcf77)
+- chore(deps-dev): bump copy-webpack-plugin from 11.0.0 to 14.0.0 (#6) (2a58928)
 
 ## Verify Locally from Source
 
