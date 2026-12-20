@@ -3,7 +3,7 @@
 - **Tag:** `v1.0.1`
 - **Version:** `1.0.1`
 - **Date:** 2026-12-20
-- **Commit:** `2a58928`
+- **Commit:** `209f7de`
 - **Publisher:** alienhub
 - **License:** Apache-2.0
 
@@ -29,12 +29,12 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.1.zip` | Chrome Web Store / Edge Add-ons | 43.26 KB (44303 bytes) | `5e3ca5d8db46d2dd7a4b53e406b19464d2ac2dcd04d25135e30f25c35a52df1d` |
-| `textforge-firefox-v1.0.1.zip` | Firefox Add-ons (AMO) | 43.32 KB (44357 bytes) | `0e92bacc3c21ea292a5c6c5e2356e910c990c03fe97d9b2faf9f0e66435a5f6e` |
+| `textforge-chrome-v1.0.1.zip` | Chrome Web Store / Edge Add-ons | 43.29 KB (44334 bytes) | `eb6e179e55b3ea2cbaf256454390aded104952ba400448410374242f1f935492` |
+| `textforge-firefox-v1.0.1.zip` | Firefox Add-ons (AMO) | 43.35 KB (44388 bytes) | `42e668eb7bfd0d7f8011a56f3a3f06e4bad95f7a745e358f919825eeff8f28cc` |
 
 ## Commits Included
 
-- chore(deps-dev): bump copy-webpack-plugin from 11.0.0 to 14.0.0 (#6) (2a58928)
+- chore(deps): bump the actions group with 3 updates (#12) (209f7de)
 
 ## Verify Locally from Source
 
