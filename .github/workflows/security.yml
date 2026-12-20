@@ -37,6 +37,6 @@ jobs:
 
       - name: Install, build, and validate manifest policy
         run: |
-          npm install
+          npm ci
           npm run build
           npm run validate

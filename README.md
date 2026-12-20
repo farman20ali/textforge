@@ -1,16 +1,24 @@
 # TextForge
 
+[![CI](https://github.com/farman20ali/textforge/actions/workflows/ci.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/farman20ali/textforge/actions/workflows/codeql.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/codeql.yml)
+[![Security Checks](https://github.com/farman20ali/textforge/actions/workflows/security.yml/badge.svg)](https://github.com/farman20ali/textforge/actions/workflows/security.yml)
+[![License](https://img.shields.io/badge/License-Apache_2.0-indigo.svg)](LICENSE)
+
 By **alienhub** · **The open-source, local-first text expander you can audit.**
 
-Create unlimited text shortcuts with dynamic placeholders and variables—stored locally in your browser with zero tracking and zero network requests.
+Create unlimited text shortcuts with dynamic placeholders and reusable variables—stored locally in your browser with zero tracking, zero network requests (`connect-src 'none'`), and strict per-site permissions.
+
+🌐 **[Project Site & Privacy Policy](https://farman20ali.github.io/textforge/)** · 🔒 **[Security & Reproducible Builds](https://farman20ali.github.io/textforge/security.html)**
 
 ## Current Features
 
-- **Unlimited Local Snippets**: Create, edit, duplicate, search, tag, and export snippets locally via `chrome.storage.local`.
-- **Dynamic Placeholders**: Supports `{{date}}`, `{{date:YYYY/MM/DD}}`, `{{time}}`, `{{time:HH:mm:ss}}`, `{{datetime}}`, `{{uuid}}`, `{{cursor}}`, `{{var:name|default}}`, and `{{config:path}}`.
-- **Persistent Variables**: Manage reusable variables and import/export them as JSON.
-- **Trigger Modes & Domain Rules**: Expand on `Space`, `Tab`, `Enter`, `Ctrl+Space`, or `Immediate`, with allowlist/blocklist domain controls.
-- **Sensitive-Field Protection**: Never expands inside password, credit-card, or one-time-code fields.
+- **Unlimited Local Snippets**: Create, edit, favorite, duplicate, search, tag, and export unlimited snippets locally via `chrome.storage.local`.
+- **Zero-Network Guarantee**: Enforces `connect-src 'none'` in the extension Content Security Policy and includes a built-in Privacy & Data Audit panel in Settings.
+- **Minimal Per-Site Permissions**: No `<all_urls>` access at install. Approve starter sites in one click or enable individual sites from the popup via `optional_host_permissions`.
+- **Sensitive-Field & IME Protection**: Automatically skips password, credit-card, and one-time-code inputs, ignores untrusted synthetic events, and respects active IME composition.
+- **Dynamic Placeholders & Variables**: Supports `{{date}}`, `{{date:YYYY/MM/DD}}`, `{{time}}`, `{{time:HH:mm:ss}}`, `{{datetime}}`, `{{uuid}}`, `{{cursor}}`, `{{var:name|default}}`, and `{{config:path}}`.
+- **Trigger Modes & Domain Rules**: Expand on `Space`, `Tab`, `Enter`, `Ctrl+Space`, or `Immediate`, with allowlist/blocklist domain rules.
 - **Keyboard Shortcuts & Omnibox**:
   - `Ctrl+Shift+E` — Toggle expansion on/off
   - `Ctrl+Shift+M` — Open Snippet Manager
@@ -32,14 +40,14 @@ npm run build
 1. Open `chrome://extensions/` (or `edge://extensions/`).
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select `packages/extension/dist`.
-4. Open [examples/test-extension.html](examples/test-extension.html) in your browser to try expanding snippets.
+4. Open [examples/test-extension.html](examples/test-extension.html) or [examples/test-page.html](examples/test-page.html) in your browser and grant site permission from the popup.
 
 ### Useful Commands
 ```bash
 npm run dev          # Watch and rebuild extension on changes
 npm test             # Run unit tests across workspaces
 npm run lint         # Run ESLint across packages
-npm run validate     # Verify built extension files and manifest
+npm run validate     # Verify built extension files, CSP, and manifest permissions
 npm run release      # Build, validate, and package Chrome + Firefox zips
 ```
 
@@ -47,10 +55,12 @@ npm run release      # Build, validate, and package Chrome + Firefox zips
 
 ```text
 textforge/
-├── .github/                  # CI workflows, Dependabot, issue & PR templates
+├── .github/                  # CI, CodeQL, gitleaks, Pages, Release provenance, templates
 ├── docs/
-│   ├── strategy/             # Product strategy and phased roadmap
+│   ├── architecture/         # ADRs and schema specifications
 │   ├── guides/               # Setup, commands, and store publishing guides
+│   ├── site/                 # GitHub Pages site (home, privacy policy, verification)
+│   ├── strategy/             # Product strategy and phased roadmap
 │   ├── archive/              # Historical planning and rebrand notes
 │   └── store-assets/         # Store screenshots and promotional images
 ├── examples/                 # Sample HTML pages for manual extension testing
@@ -67,9 +77,10 @@ textforge/
 ## Documentation
 
 - [Product Strategy & Roadmap](docs/strategy/product-strategy-and-roadmap.md)
+- [Architecture & Schema ADR](docs/architecture/adr-001-build-and-schema.md)
 - [Setup Guide](docs/guides/setup.md)
 - [Command Reference](docs/guides/commands.md)
-- [Publishing Guide](docs/guides/publishing.md)
+- [Publishing & Store Listing Guide](docs/guides/publishing.md) & [Store Metadata](docs/guides/store-listing.md)
 - [Privacy Policy](PRIVACY.md)
 - [Security Policy](SECURITY.md)
 

@@ -149,8 +149,7 @@ coverage/
 docker-compose.override.yml
 .dockerignore
 
-# Package lock files (choose one)
-package-lock.json
+# Package lock files (commit package-lock.json for reproducible builds)
 yarn.lock
 
 # Backup files
