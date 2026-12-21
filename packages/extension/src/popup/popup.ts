@@ -6,15 +6,6 @@
 
 import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
 
-function escapeHtml(value: string): string {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 class PopupManager {
   private snippets: any[] = [];
   private visibleSnippets: any[] = [];
@@ -252,7 +243,7 @@ class PopupManager {
 
     if (filteredSnippets.length === 0) {
       this.visibleSnippets = [];
-      container.innerHTML = this.renderEmptyState(searchTerm);
+      container.replaceChildren(this.createEmptyStateElement(searchTerm));
       return;
     }
 
@@ -261,9 +252,11 @@ class PopupManager {
       this.selectedIndex = 0;
     }
 
-    container.innerHTML = this.visibleSnippets
-      .map((snippet, index) => this.renderSnippetItem(snippet, index === this.selectedIndex))
-      .join('');
+    const fragment = document.createDocumentFragment();
+    this.visibleSnippets.forEach((snippet, index) => {
+      fragment.appendChild(this.createSnippetItemElement(snippet, index === this.selectedIndex));
+    });
+    container.replaceChildren(fragment);
 
     container.querySelectorAll('.snippet-item').forEach((item, index) => {
       item.addEventListener('click', (e) => {
@@ -411,52 +404,90 @@ class PopupManager {
     }
   }
 
-  private renderSnippetItem(snippet: any, isSelected: boolean): string {
+  private createSnippetItemElement(snippet: any, isSelected: boolean): HTMLElement {
     const rawContent = String(snippet.content || '');
     const truncated = rawContent.length > 100 ? rawContent.substring(0, 100) + '...' : rawContent;
-    const safeId = escapeHtml(snippet.id);
-    const safeShortcut = escapeHtml(snippet.shortcut);
-    const safeContent = escapeHtml(truncated);
+    const id = String(snippet.id ?? '');
 
-    const tags = Array.isArray(snippet.tags) ? snippet.tags : [];
-    const tagsHtml = tags
-      .slice(0, 3)
-      .map((tag: string) => `<span class="tag">${escapeHtml(tag)}</span>`)
-      .join('');
+    const item = document.createElement('div');
+    item.className = `snippet-item${isSelected ? ' selected' : ''}`;
+    item.setAttribute('data-id', id);
+    item.tabIndex = 0;
 
-    return `
-      <div class="snippet-item${isSelected ? ' selected' : ''}" data-id="${safeId}" tabindex="0">
-        <div class="snippet-header">
-          <div class="snippet-shortcut">${safeShortcut}</div>
-          <div class="snippet-actions">
-             <button type="button" class="copy-resolved" data-id="${safeId}" title="Copy resolved" aria-label="Copy resolved">📋</button>
-             <button type="button" class="insert-resolved" data-id="${safeId}" title="Insert into active tab" aria-label="Insert into active tab">⚡</button>
-             <button type="button" class="edit-snippet" data-id="${safeId}" title="Edit snippet" aria-label="Edit snippet">✏️</button>
-          </div>
-        </div>
-        <div class="snippet-content">${safeContent}</div>
-        ${tagsHtml ? `<div class="snippet-tags">${tagsHtml}</div>` : ''}
-      </div>
-    `;
-  }
+    const header = document.createElement('div');
+    header.className = 'snippet-header';
 
-  private renderEmptyState(searchTerm: string): string {
-    if (searchTerm) {
-      return `
-        <div class="empty-state">
-          <div class="empty-icon">🔍</div>
-          <div>No snippets found for "${escapeHtml(searchTerm)}"</div>
-        </div>
-      `;
+    const shortcut = document.createElement('div');
+    shortcut.className = 'snippet-shortcut';
+    shortcut.textContent = String(snippet.shortcut ?? '');
+
+    const actions = document.createElement('div');
+    actions.className = 'snippet-actions';
+
+    const makeActionBtn = (cls: string, label: string, icon: string) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = cls;
+      btn.setAttribute('data-id', id);
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      btn.textContent = icon;
+      return btn;
+    };
+
+    actions.append(
+      makeActionBtn('copy-resolved', 'Copy resolved', '📋'),
+      makeActionBtn('insert-resolved', 'Insert into active tab', '⚡'),
+      makeActionBtn('edit-snippet', 'Edit snippet', '✏️')
+    );
+
+    header.append(shortcut, actions);
+
+    const contentEl = document.createElement('div');
+    contentEl.className = 'snippet-content';
+    contentEl.textContent = truncated;
+
+    item.append(header, contentEl);
+
+    const tags = Array.isArray(snippet.tags) ? snippet.tags.slice(0, 3) : [];
+    if (tags.length > 0) {
+      const tagsWrap = document.createElement('div');
+      tagsWrap.className = 'snippet-tags';
+      tags.forEach((tag: string) => {
+        const span = document.createElement('span');
+        span.className = 'tag';
+        span.textContent = String(tag);
+        tagsWrap.appendChild(span);
+      });
+      item.appendChild(tagsWrap);
     }
 
-    return `
-      <div class="empty-state">
-        <div class="empty-icon">✨</div>
-        <div>No snippets yet</div>
-        <div class="empty-sub">Create your first snippet to get started</div>
-      </div>
-    `;
+    return item;
+  }
+
+  private createEmptyStateElement(searchTerm: string): HTMLElement {
+    const wrap = document.createElement('div');
+    wrap.className = 'empty-state';
+
+    const icon = document.createElement('div');
+    icon.className = 'empty-icon';
+
+    const msg = document.createElement('div');
+
+    if (searchTerm) {
+      icon.textContent = '🔍';
+      msg.textContent = `No snippets found for "${searchTerm}"`;
+      wrap.append(icon, msg);
+      return wrap;
+    }
+
+    icon.textContent = '✨';
+    msg.textContent = 'No snippets yet';
+    const sub = document.createElement('div');
+    sub.className = 'empty-sub';
+    sub.textContent = 'Create your first snippet to get started';
+    wrap.append(icon, msg, sub);
+    return wrap;
   }
 
   private async insertSnippet(snippet: any) {

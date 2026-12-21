@@ -4,15 +4,6 @@ import {
   serializeSnippetsToCsv,
 } from '../modules/importExport/ImportExportModule';
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 class SnippetManager {
   constructor() {
     this.snippets = [];
@@ -278,60 +269,111 @@ class SnippetManager {
     grid.classList.remove('hidden');
     emptyState.classList.add('hidden');
 
-    grid.innerHTML = this.filteredSnippets
-      .map((snippet) => {
-        const safeId = escapeHtml(snippet.id);
-        const safeShortcut = escapeHtml(snippet.shortcut);
-        const safeDesc = snippet.description ? `<div class="snippet-desc">${escapeHtml(snippet.description)}</div>` : '';
-        const safeContent = escapeHtml(this.truncateContent(snippet.content || ''));
-        const folderBadge =
-          snippet.folder && snippet.folder !== 'default'
-            ? `<span class="snippet-folder-pill">${escapeHtml(snippet.folder)}</span>`
-            : '';
-        const tagsHtml = (snippet.tags || [])
-          .map((tag) => `<span class="snippet-tag">${escapeHtml(tag)}</span>`)
-          .join('');
-        const favIcon = snippet.favorite ? '★' : '☆';
-        const favClass = snippet.favorite ? 'fav-active' : '';
-        return `
-          <div class="snippet-card" data-id="${safeId}">
-            <div>
-              <div class="snippet-header">
-                <div class="snippet-shortcut-wrap">
-                  <div class="snippet-shortcut">${safeShortcut}</div>
-                  ${folderBadge}
-                </div>
-                <div class="snippet-actions">
-                  <button type="button" class="action-btn copy-snippet-btn" data-id="${safeId}" title="Copy resolved text" aria-label="Copy resolved text">📋</button>
-                  <button type="button" class="action-btn favorite-btn ${favClass}" data-id="${safeId}" title="Toggle favorite" aria-label="Toggle favorite">${favIcon}</button>
-                  <button type="button" class="action-btn edit-btn" data-id="${safeId}" title="Edit" aria-label="Edit snippet">✏️</button>
-                  <button type="button" class="action-btn duplicate-btn" data-id="${safeId}" title="Duplicate" aria-label="Duplicate snippet">📄</button>
-                  <button type="button" class="action-btn delete-btn" data-id="${safeId}" title="Delete" aria-label="Delete snippet">🗑️</button>
-                </div>
-              </div>
-              ${safeDesc}
-              <div class="snippet-content">${safeContent}</div>
-            </div>
-            <div class="snippet-footer">
-              <div class="snippet-tags">${tagsHtml}</div>
-              <div class="usage-count">${snippet.usageCount || 0} uses</div>
-            </div>
-          </div>
-        `;
-      })
-      .join('');
+    const fragment = document.createDocumentFragment();
+    this.filteredSnippets.forEach((snippet) => {
+      const id = String(snippet.id ?? '');
+      const card = document.createElement('div');
+      card.className = 'snippet-card';
+      card.setAttribute('data-id', id);
+
+      const topSection = document.createElement('div');
+      const header = document.createElement('div');
+      header.className = 'snippet-header';
+
+      const shortcutWrap = document.createElement('div');
+      shortcutWrap.className = 'snippet-shortcut-wrap';
+
+      const shortcutEl = document.createElement('div');
+      shortcutEl.className = 'snippet-shortcut';
+      shortcutEl.textContent = String(snippet.shortcut ?? '');
+      shortcutWrap.appendChild(shortcutEl);
+
+      if (snippet.folder && snippet.folder !== 'default') {
+        const folderPill = document.createElement('span');
+        folderPill.className = 'snippet-folder-pill';
+        folderPill.textContent = String(snippet.folder);
+        shortcutWrap.appendChild(folderPill);
+      }
+
+      const actions = document.createElement('div');
+      actions.className = 'snippet-actions';
+
+      const makeActionBtn = (cls, title, ariaLabel, text) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = cls;
+        btn.setAttribute('data-id', id);
+        btn.title = title;
+        btn.setAttribute('aria-label', ariaLabel);
+        btn.textContent = text;
+        return btn;
+      };
+
+      actions.append(
+        makeActionBtn('action-btn copy-snippet-btn', 'Copy resolved text', 'Copy resolved text', '📋'),
+        makeActionBtn(
+          `action-btn favorite-btn${snippet.favorite ? ' fav-active' : ''}`,
+          'Toggle favorite',
+          'Toggle favorite',
+          snippet.favorite ? '★' : '☆'
+        ),
+        makeActionBtn('action-btn edit-btn', 'Edit', 'Edit snippet', '✏️'),
+        makeActionBtn('action-btn duplicate-btn', 'Duplicate', 'Duplicate snippet', '📄'),
+        makeActionBtn('action-btn delete-btn', 'Delete', 'Delete snippet', '🗑️')
+      );
+
+      header.append(shortcutWrap, actions);
+      topSection.appendChild(header);
+
+      if (snippet.description) {
+        const descEl = document.createElement('div');
+        descEl.className = 'snippet-desc';
+        descEl.textContent = String(snippet.description);
+        topSection.appendChild(descEl);
+      }
+
+      const contentEl = document.createElement('div');
+      contentEl.className = 'snippet-content';
+      contentEl.textContent = this.truncateContent(snippet.content || '');
+      topSection.appendChild(contentEl);
+
+      const footer = document.createElement('div');
+      footer.className = 'snippet-footer';
+
+      const tagsWrap = document.createElement('div');
+      tagsWrap.className = 'snippet-tags';
+      (snippet.tags || []).forEach((tag) => {
+        const tagSpan = document.createElement('span');
+        tagSpan.className = 'snippet-tag';
+        tagSpan.textContent = String(tag);
+        tagsWrap.appendChild(tagSpan);
+      });
+
+      const usageEl = document.createElement('div');
+      usageEl.className = 'usage-count';
+      usageEl.textContent = `${snippet.usageCount || 0} uses`;
+
+      footer.append(tagsWrap, usageEl);
+      card.append(topSection, footer);
+      fragment.appendChild(card);
+    });
+
+    grid.replaceChildren(fragment);
   }
 
   renderTags() {
     const tagList = document.getElementById('tag-list');
     const allTags = [...new Set(this.snippets.flatMap((s) => s.tags || []))];
 
-    tagList.innerHTML = allTags
-      .map((tag) => {
-        const activeClass = this.currentTag === tag ? 'active' : '';
-        return `<span class="tag-item ${activeClass}" data-tag="${escapeHtml(tag)}">${escapeHtml(tag)}</span>`;
-      })
-      .join('');
+    const fragment = document.createDocumentFragment();
+    allTags.forEach((tag) => {
+      const span = document.createElement('span');
+      span.className = `tag-item${this.currentTag === tag ? ' active' : ''}`;
+      span.setAttribute('data-tag', String(tag));
+      span.textContent = String(tag);
+      fragment.appendChild(span);
+    });
+    tagList.replaceChildren(fragment);
 
     tagList.onclick = (e) => {
       const target = e.target;
@@ -641,24 +683,47 @@ class SnippetManager {
       .sort((a, b) => a.name.localeCompare(b.name));
 
     if (vars.length === 0) {
-      listEl.innerHTML = '<div class="var-empty-inline">No variables</div>';
+      const empty = document.createElement('div');
+      empty.className = 'var-empty-inline';
+      empty.textContent = 'No variables';
+      listEl.replaceChildren(empty);
       return;
     }
 
-    listEl.innerHTML = vars
-      .map((v) => {
-        const safeName = escapeHtml(v.name);
-        const safeValue = escapeHtml(v.value);
-        return `
-          <div class="variable-item" data-name="${safeName}">
-            <span class="var-label" title="${safeValue}">${safeName}</span>
-            <div class="var-item-actions">
-              <button type="button" class="var-insert" data-name="${safeName}" title="Insert">➕</button>
-              <button type="button" class="var-delete" data-name="${safeName}" title="Delete">✕</button>
-            </div>
-          </div>`;
-      })
-      .join('');
+    const fragment = document.createDocumentFragment();
+    vars.forEach((v) => {
+      const name = String(v.name ?? '');
+      const row = document.createElement('div');
+      row.className = 'variable-item';
+      row.setAttribute('data-name', name);
+
+      const label = document.createElement('span');
+      label.className = 'var-label';
+      label.title = String(v.value ?? '');
+      label.textContent = name;
+
+      const actions = document.createElement('div');
+      actions.className = 'var-item-actions';
+
+      const insertBtn = document.createElement('button');
+      insertBtn.type = 'button';
+      insertBtn.className = 'var-insert';
+      insertBtn.setAttribute('data-name', name);
+      insertBtn.title = 'Insert';
+      insertBtn.textContent = '➕';
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'var-delete';
+      delBtn.setAttribute('data-name', name);
+      delBtn.title = 'Delete';
+      delBtn.textContent = '✕';
+
+      actions.append(insertBtn, delBtn);
+      row.append(label, actions);
+      fragment.appendChild(row);
+    });
+    listEl.replaceChildren(fragment);
   }
 
   async duplicateSnippet(id) {

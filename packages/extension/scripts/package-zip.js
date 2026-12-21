@@ -61,31 +61,54 @@ async function main() {
   fs.mkdirSync(releasesDir, { recursive: true });
 
   const outFile = path.join(releasesDir, `textforge-${target}-v${version}.zip`);
-  const output = fs.createWriteStream(outFile);
+  const tmpFile = `${outFile}.tmp`;
+  try {
+    if (fs.existsSync(tmpFile)) fs.unlinkSync(tmpFile);
+  } catch {}
+  const output = fs.createWriteStream(tmpFile);
   const archive = await createZipArchive();
 
   await new Promise((resolve, reject) => {
+    let settled = false;
+    const failOnce = (err) => {
+      if (settled) return;
+      settled = true;
+      reject(err);
+    };
+
     output.on('close', () => {
-      console.log(`✅ Created ${path.relative(root, outFile)} (${archive.pointer()} bytes)`);
-      resolve();
+      if (settled) return;
+      settled = true;
+      try {
+        if (fs.existsSync(outFile)) fs.unlinkSync(outFile);
+        fs.renameSync(tmpFile, outFile);
+        console.log(`✅ Created ${path.relative(root, outFile)} (${archive.pointer()} bytes)`);
+        resolve();
+      } catch (err) {
+        reject(err);
+      }
     });
-    output.on('error', reject);
+    output.on('error', failOnce);
 
     archive.on('warning', (err) => {
       if (err.code === 'ENOENT') {
         console.warn('⚠️', err.message);
       } else {
-        reject(err);
+        failOnce(err);
       }
     });
-    archive.on('error', reject);
+    archive.on('error', failOnce);
 
     archive.pipe(output);
 
     if (target === 'firefox') {
       const { minimum_chrome_version: _chromeMin, options_page: _optPage, ...restManifest } = manifest;
+      const firefoxPermissions = Array.isArray(restManifest.permissions)
+        ? restManifest.permissions.filter((p) => p !== 'commands')
+        : [];
       const firefoxManifest = {
         ...restManifest,
+        permissions: firefoxPermissions,
         background: {
           scripts: ['background.js'],
         },
@@ -100,6 +123,9 @@ async function main() {
             data_collection_permissions: {
               required: ['none'],
             },
+          },
+          gecko_android: {
+            strict_min_version: '142.0',
           },
         },
       };

@@ -26,12 +26,22 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.33 KB (91476 bytes) | `c8cb71f485413c63d5c9f06730185c2913a1eee781ea74285970b468772d8ae1` |
-| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.41 KB (91559 bytes) | `a049eacff4f8302459bd07d41596da604b8aac57b7f494c700d3c342a88aaa17` |
+| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.38 KB (91528 bytes) | `8609199fc0201a3f95d931cee63198ff8b23712dd70d399cea4504616210f16f` |
+| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.48 KB (91626 bytes) | `353ebddfae89ecfd71eb95533b78fcc0e45bfecf38db2474dc857a60354737b4` |
 
-## Commits Included
+## Commits Included (since `v1.0.1`)
 
 - feat: add extension packaging script for Chrome and Firefox stores (97b758d)
+- docs: add store listing guide and product strategy roadmap (d9be8ba)
+- docs: add store asset images (7b74372)
+- docs(release): add release_doc_v1.0.2 [skip ci] (908536f)
+- docs: add project site, release documentation, store listing guide, and extension icons (b617f71)
+- docs(release): add release_doc_v1.0.2 [skip ci] (1e244d0)
+- feat: implement shadow-DOM quick command palette and update release documentation (cacfcf5)
+- feat: implement extension core with background service, content scripts, and UI modules (3543b8b)
+- feat: implement extension core with background service, content scripts, and UI modules (3961151)
+- feat: add release management guides and multi-platform retrieval scripts (0d3a007)
+- docs(release): add release_doc_v1.0.1 [skip ci] (8feff54)
 
 ## Verify Locally from Source
 
