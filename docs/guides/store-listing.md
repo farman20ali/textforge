@@ -41,5 +41,5 @@ Repository: `https://github.com/farman20ali/textforge`
 - [x] Enable **GitHub Pages** in repository Settings → Pages → Source: **GitHub Actions** (`pages.yml`) — live at `https://farman20ali.github.io/textforge/`.
 - [x] Publish/update the Chrome Web Store listing under `alienhub` (`https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm`).
 - [ ] Submit `packages/extension/releases/textforge-chrome-v1.0.2.zip` to **Microsoft Edge Add-ons**.
-- [ ] Submit `packages/extension/releases/textforge-firefox-v1.0.2.zip` to **Firefox Add-ons (AMO)** (verify `addons-linter` / `background.scripts` compatibility).
+- [x] Submit `packages/extension/releases/textforge-firefox-v1.0.2.zip` to **Firefox Add-ons (AMO)** (`https://addons.mozilla.org/en-US/developers/addon/textforge-local-text-expander/edit`).
 - [ ] Run the 10-snippet / 10-site competitor teardown and 10 user interviews to lock the Phase 1 launch persona.
