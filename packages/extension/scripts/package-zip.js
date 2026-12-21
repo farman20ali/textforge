@@ -83,12 +83,23 @@ async function main() {
     archive.pipe(output);
 
     if (target === 'firefox') {
+      const { minimum_chrome_version: _chromeMin, options_page: _optPage, ...restManifest } = manifest;
       const firefoxManifest = {
-        ...manifest,
+        ...restManifest,
+        background: {
+          scripts: ['background.js'],
+        },
+        options_ui: {
+          page: _optPage || 'options.html',
+          open_in_tab: true,
+        },
         browser_specific_settings: {
           gecko: {
             id: 'textforge@alienhub.dev',
-            strict_min_version: '128.0',
+            strict_min_version: '140.0',
+            data_collection_permissions: {
+              required: ['none'],
+            },
           },
         },
       };
