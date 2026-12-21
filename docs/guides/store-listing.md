@@ -38,8 +38,8 @@ Repository: `https://github.com/farman20ali/textforge`
 - `optional_host_permissions` (`http://*/*`, `https://*/*`): Requested only when the user enables a site or clicks "Enable Starter Sites".
 
 ## 3. Manual Phase 0 Exit Checklist (Owner Actions)
-- [ ] Enable **GitHub Pages** in repository Settings → Pages → Source: **GitHub Actions** (`pages.yml`).
-- [ ] Update the existing Chrome Web Store listing under `alienhub` with the new zip (`packages/extension/releases/textforge-chrome-v1.0.1.zip`), Privacy Policy URL, and honest description above (keep the same item ID & publisher account).
-- [ ] Submit `packages/extension/releases/textforge-chrome-v1.0.1.zip` to **Microsoft Edge Add-ons**.
-- [ ] Submit `packages/extension/releases/textforge-firefox-v1.0.1.zip` to **Firefox Add-ons (AMO)**.
+- [x] Enable **GitHub Pages** in repository Settings → Pages → Source: **GitHub Actions** (`pages.yml`) — live at `https://farman20ali.github.io/textforge/`.
+- [x] Publish/update the Chrome Web Store listing under `alienhub` (`https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm`).
+- [ ] Submit `packages/extension/releases/textforge-chrome-v1.0.2.zip` to **Microsoft Edge Add-ons**.
+- [ ] Submit `packages/extension/releases/textforge-firefox-v1.0.2.zip` to **Firefox Add-ons (AMO)** (verify `addons-linter` / `background.scripts` compatibility).
 - [ ] Run the 10-snippet / 10-site competitor teardown and 10 user interviews to lock the Phase 1 launch persona.
