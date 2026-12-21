@@ -2,8 +2,8 @@
 
 - **Tag:** `v1.0.2`
 - **Version:** `1.0.2`
-- **Date:** 2026-12-20
-- **Commit:** `b617f71`
+- **Date:** 2026-12-21
+- **Commit:** `97b758d`
 - **Publisher:** alienhub
 - **License:** Apache-2.0
 
@@ -26,12 +26,12 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.33 KB (91476 bytes) | `554cc13e5c750edf44be04ee6b1759e86908d32e6da940d16b4e958c2749c506` |
-| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.39 KB (91531 bytes) | `87ca0c2f7f41efb91d775a5793d3afe0e8eb15a9b0b0224d896b30bb2fa95ec3` |
+| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.33 KB (91476 bytes) | `c8cb71f485413c63d5c9f06730185c2913a1eee781ea74285970b468772d8ae1` |
+| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.41 KB (91559 bytes) | `a049eacff4f8302459bd07d41596da604b8aac57b7f494c700d3c342a88aaa17` |
 
 ## Commits Included
 
-- docs: add project site, release documentation, store listing guide, and extension icons (b617f71)
+- feat: add extension packaging script for Chrome and Firefox stores (97b758d)
 
 ## Verify Locally from Source
 
