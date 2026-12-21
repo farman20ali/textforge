@@ -3,7 +3,7 @@
 - **Tag:** `v1.0.2`
 - **Version:** `1.0.2`
 - **Date:** 2026-12-21
-- **Commit:** `97b758d`
+- **Commit:** `40e29c6`
 - **Publisher:** alienhub
 - **License:** Apache-2.0
 
@@ -26,22 +26,12 @@
 
 | Artifact | Target | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.38 KB (91528 bytes) | `8609199fc0201a3f95d931cee63198ff8b23712dd70d399cea4504616210f16f` |
-| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.48 KB (91626 bytes) | `353ebddfae89ecfd71eb95533b78fcc0e45bfecf38db2474dc857a60354737b4` |
+| `textforge-chrome-v1.0.2.zip` | Chrome Web Store / Edge Add-ons | 89.36 KB (91502 bytes) | `1083532c05fcbda800a2c292a983fa0c42540d69acc66add0bbed46880d15902` |
+| `textforge-firefox-v1.0.2.zip` | Firefox Add-ons (AMO) | 89.45 KB (91600 bytes) | `97fe1e35df8b04d494b7005133d82ea386d93fd855de13f9a32d37f4e38e5216` |
 
-## Commits Included (since `v1.0.1`)
+## Commits Included
 
-- feat: add extension packaging script for Chrome and Firefox stores (97b758d)
-- docs: add store listing guide and product strategy roadmap (d9be8ba)
-- docs: add store asset images (7b74372)
-- docs(release): add release_doc_v1.0.2 [skip ci] (908536f)
-- docs: add project site, release documentation, store listing guide, and extension icons (b617f71)
-- docs(release): add release_doc_v1.0.2 [skip ci] (1e244d0)
-- feat: implement shadow-DOM quick command palette and update release documentation (cacfcf5)
-- feat: implement extension core with background service, content scripts, and UI modules (3543b8b)
-- feat: implement extension core with background service, content scripts, and UI modules (3961151)
-- feat: add release management guides and multi-platform retrieval scripts (0d3a007)
-- docs(release): add release_doc_v1.0.1 [skip ci] (8feff54)
+- feat: implement extension manager UI, release documentation, and store packaging script (40e29c6)
 
 ## Verify Locally from Source
 
