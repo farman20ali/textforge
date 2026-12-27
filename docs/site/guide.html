@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Usage &amp; Learning Portal — TextForge by alienhub</title>
+  <meta name="description" content="Step-by-step TextForge learning portal with live examples for dynamic placeholders, interactive forms, if/else conditions, repeat loops, math functions (round, floor, ceil), clipboard, selection, and site permissions.">
+  <meta property="og:image" content="https://farman20ali.github.io/textforge/assets/marquee-banner.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/textforge-logo.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav class="nav">
+      <a class="brand" href="index.html">
+        <img class="brand-logo" src="assets/textforge-logo.png" alt="TextForge logo" width="30" height="30">
+        <span>TextForge <span class="brand-sub">by alienhub</span></span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a class="active" href="guide.html">Usage &amp; Docs</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="security.html">Security &amp; Verification</a>
+        <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
+        <a href="https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/" target="_blank" rel="noopener noreferrer">Firefox Add-ons</a>
+        <a href="https://github.com/farman20ali/textforge">GitHub</a>
+      </div>
+    </nav>
+  </header>
+
+  <div class="docs-shell">
+    <section class="docs-hero">
+      <span class="badge">TextForge Learning Portal · Interactive Examples</span>
+      <h1>Learn TextForge in Minutes</h1>
+      <p class="lead">
+        Step-by-step guide to every TextForge capability—from your first shortcut to interactive popup forms, <code>if/else</code> rules, <code>repeat</code> loops, safe math (<code>round</code>, <code>floor</code>, <code>ceil</code>), clipboard &amp; selection tokens, and library tools.
+      </p>
+      <div class="docs-search-row">
+        <input
+          type="search"
+          id="docs-search"
+          class="docs-search-input"
+          placeholder="Filter lessons (e.g. form, if, round, floor, clipboard, selection, yaml, trash)..."
+          aria-label="Filter documentation lessons"
+        >
+        <a class="btn btn-secondary" href="#playground">Jump to Live Playground</a>
+      </div>
+    </section>
+
+    <div class="docs-layout">
+      <aside class="docs-sidebar" aria-label="Lesson navigation">
+        <div class="docs-sidebar-title">Lessons</div>
+        <ul class="docs-toc" id="docs-toc">
+          <li><a href="#quickstart">1. 60-Second Quick Start</a></li>
+          <li><a href="#dates-cursor">2. Dates, Time, UUID &amp; Cursor</a></li>
+          <li><a href="#context-tokens">3. Page Info, Clipboard &amp; Selection</a></li>
+          <li><a href="#variables-nesting">4. Variables, Nesting &amp; Case</a></li>
+          <li><a href="#forms">5. Interactive Forms (<code>{{form:...}}</code>)</a></li>
+          <li><a href="#conditionals">6. Conditionals (<code>if</code> / <code>else</code>)</a></li>
+          <li><a href="#loops">7. Loops (<code>repeat</code>)</a></li>
+          <li><a href="#math">8. Math &amp; Functions (<code>round</code>, <code>floor</code>, <code>ceil</code>)</a></li>
+          <li><a href="#library-tools">9. Search, Bulk Edit, Trash &amp; Import/Export</a></li>
+          <li><a href="#compatibility">10. Supported Sites &amp; Privacy</a></li>
+          <li><a href="#playground">Live Snippet Playground</a></li>
+        </ul>
+      </aside>
+
+      <div class="docs-content" id="docs-lessons">
+        <!-- Lesson 1 -->
+        <article class="lesson-card" id="quickstart" data-keywords="quick start install permissions trigger space tab enter ctrl+shift+f omnibox undo case">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 1 · Basics</span>
+          </div>
+          <h2>60-Second Quick Start</h2>
+          <p>TextForge runs 100% locally and never accesses websites until you approve them. Follow these three steps to expand your first snippet:</p>
+          <ol>
+            <li><strong>Grant site access:</strong> Visit any site (like Gmail or GitHub), click the TextForge toolbar icon, and click <strong>Enable on this site</strong> (or enable all Starter Sites at once in <strong>Settings</strong>).</li>
+            <li><strong>Create a snippet:</strong> Press <code>Ctrl+Shift+M</code> (or click <strong>Manage</strong> in the popup) → <strong>+ New Snippet</strong> → set Shortcut (e.g., <code>sig</code>) and Content → <strong>Save</strong>.</li>
+            <li><strong>Expand anywhere:</strong> Type <code>sig</code> and press <code>Space</code> (or change your trigger to <code>Tab</code>, <code>Enter</code>, <code>Ctrl+Space</code>, or <code>Immediate</code> in Settings).</li>
+          </ol>
+
+          <h3>Four Ways to Insert a Snippet</h3>
+          <table>
+            <thead>
+              <tr><th>Method</th><th>How to Trigger</th><th>Best For</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Auto-Trigger</strong></td><td>Type shortcut + <code>Space</code> / <code>Tab</code> / <code>Enter</code></td><td>Fast everyday shortcuts (<code>sig</code>, <code>ty</code>, <code>addr</code>)</td></tr>
+              <tr><td><strong>Quick Palette</strong></td><td>Press <code>Ctrl+Shift+F</code> in any page</td><td>Fuzzy-searching snippets or using <code>{{selection}}</code></td></tr>
+              <tr><td><strong>Address Bar (Omnibox)</strong></td><td>Type <code>tf &lt;query&gt;</code> in browser URL bar</td><td>Inserting directly into the active field from anywhere</td></tr>
+              <tr><td><strong>Popup Click</strong></td><td>Click extension icon → select snippet</td><td>One-off copy or insert without remembering the shortcut</td></tr>
+            </tbody>
+          </table>
+
+          <div class="callout">
+            <strong>1-Key Undo &amp; Case Modes:</strong> Made a typo? Press <code>Ctrl+Z</code> right after a plain-field expansion to restore your original shortcut text. In Settings, pick <strong>Ignore Case</strong> (default), <strong>Propagate Case</strong> (<code>Ty</code> → <code>Thank you</code>, <code>TY</code> → <code>THANK YOU</code>), or <strong>Strict Case</strong>.
+          </div>
+        </article>
+
+        <!-- Lesson 2 -->
+        <article class="lesson-card" id="dates-cursor" data-keywords="date time datetime now offset +7d -2w uuid cursor random">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 2 · Essential Tokens</span>
+          </div>
+          <h2>Dates, Time, UUID, Random &amp; Cursor</h2>
+          <p>Drop dynamic timestamps, unique IDs, random greetings, or place your typing cursor right where you need to keep typing.</p>
+
+          <table>
+            <thead>
+              <tr><th>Token</th><th>Meaning</th><th>Example Output</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>{{date}}</code></td><td>Today's local date (<code>YYYY-MM-DD</code>)</td><td><code>2026-12-27</code></td></tr>
+              <tr><td><code>{{date:DD/MM/YYYY}}</code></td><td>Custom date format</td><td><code>27/12/2026</code></td></tr>
+              <tr><td><code>{{date:+7d}}</code></td><td>Offset by days (<code>d</code>), weeks (<code>w</code>), months (<code>m</code>), years (<code>y</code>)</td><td><code>2027-01-03</code></td></tr>
+              <tr><td><code>{{date:-2w:MMM D, YYYY}}</code></td><td>Combined offset + custom format</td><td><code>Dec 13, 2026</code></td></tr>
+              <tr><td><code>{{time}}</code> / <code>{{time:hh:mm A}}</code></td><td>Current 24h or 12h time</td><td><code>14:05</code> / <code>02:05 PM</code></td></tr>
+              <tr><td><code>{{datetime}}</code> / <code>{{now}}</code></td><td>Full ISO timestamp (or custom format)</td><td><code>2026-12-27T09:05:00.000Z</code></td></tr>
+              <tr><td><code>{{uuid}}</code></td><td>Random UUID v4</td><td><code>550e8400-e29b-41d4-...</code></td></tr>
+              <tr><td><code>{{cursor}}</code></td><td>Moves caret here after expanding</td><td><em>(Cursor lands inside text)</em></td></tr>
+              <tr><td><code>{{random:Hi,Hello,Hey}}</code></td><td>Picks one comma-separated option randomly</td><td><code>Hello</code></td></tr>
+            </tbody>
+          </table>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example · Follow-up email with date offset &amp; cursor</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-dates">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="dates">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-dates">{{random:Hi,Hello,Hey}} {{cursor}},
+
+Just following up on our note. Let's reconnect on {{date:+7d:MMM D, YYYY}}.
+Ticket Ref: {{uuid}}</pre>
+            <div class="example-output">
+              <div class="example-output-label">Result (cursor sits right after "Hello ")</div>
+              <pre>Hello ,
+
+Just following up on our note. Let's reconnect on Jan 3, 2027.
+Ticket Ref: 3f7a2c10-9c44-4d8e-8b91-7a1c55f12a99</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- Lesson 3 -->
+        <article class="lesson-card" id="context-tokens" data-keywords="page title url clipboard selection permission clipboardRead">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 3 · Browser Context</span>
+          </div>
+          <h2>Page Title, Page URL, Clipboard &amp; Selection</h2>
+          <p>Pull context directly from your active browser tab, clipboard, or highlighted text without switching windows.</p>
+
+          <h3><code>{{page:title}}</code> and <code>{{page:url}}</code></h3>
+          <p>Automatically inserts the active tab's title and URL—ideal for sharing links, QA bug reports, or customer citations.</p>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example · Instant Bug Report Header (shortcut: <code>bug</code>)</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-page">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="page">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-page">Page: {{page:title}}
+URL: {{page:url}}
+Captured: {{date}} {{time}}</pre>
+          </div>
+
+          <h3><code>{{clipboard}}</code></h3>
+          <p>Inserts whatever text is currently copied on your clipboard. Before using it the first time, open TextForge <strong>Settings → Site Access &amp; Permissions → Grant Clipboard Access (<code>{{clipboard}}</code>)</strong> to grant the optional <code>clipboardRead</code> permission.</p>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example · Quote Clipboard + Page Source (shortcut: <code>cite</code>)</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-clipboard">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="clipboard">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-clipboard">Source: {{page:title}} ({{page:url}})
+&gt; {{clipboard}}</pre>
+          </div>
+
+          <h3><code>{{selection}}</code></h3>
+          <p>Captures the text you currently have <strong>highlighted</strong> inside an input or editor.</p>
+          <div class="callout">
+            <strong>Pro Tip:</strong> Typing a shortcut replaces highlighted text, so trigger <code>{{selection}}</code> snippets using the <strong>Quick Palette (<code>Ctrl+Shift+F</code>)</strong> or Popup while your text is highlighted!
+          </div>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example · Wrap Highlighted Text in Bold Uppercase</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-selection">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="selection">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-selection">**{{uppercase:{{selection}}}}**</pre>
+            <div class="example-output">
+              <div class="example-output-label">If "urgent fix" is highlighted</div>
+              <pre>**URGENT FIX**</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- Lesson 4 -->
+        <article class="lesson-card" id="variables-nesting" data-keywords="var variables snippet nested config uppercase lowercase capitalize">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 4 · Reuse &amp; Formatting</span>
+          </div>
+          <h2>Variables, Nested Snippets, Config &amp; Case Transforms</h2>
+          <ul>
+            <li><strong>Persistent Variables (<code>{{var:name|Default}}</code>):</strong> Manage reusable values in <strong>Manager → Variables</strong> (e.g. <code>my_name = Ali</code>). If missing, it uses the fallback after <code>|</code>.</li>
+            <li><strong>Nested Snippets (<code>{{snippet:shortcut}}</code>):</strong> Embed another snippet inside the current one (up to 5 levels deep, cycle-safe).</li>
+            <li><strong>Config Values (<code>{{config:path}}</code>):</strong> Read a setting like <code>{{config:modules.textExpansion.triggerMode}}</code>.</li>
+            <li><strong>Text Transforms:</strong> <code>{{uppercase:...}}</code>, <code>{{lowercase:...}}</code>, <code>{{capitalize:...}}</code> (can wrap variables, form fields, or selections).</li>
+          </ul>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example · Reusable Signature Included in Replies</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-nest">Copy</button>
+              </div>
+            </div>
+            <pre id="ex-nest">Hi {{var:recipient|there}},
+
+Thanks for reaching out to {{capitalize:{{var:team|support}}}}!
+
+{{snippet:sig}}</pre>
+          </div>
+        </article>
+
+        <!-- Lesson 5 -->
+        <article class="lesson-card" id="forms" data-keywords="form modal input textarea select dropdown checkbox date required default">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 5 · Interactive Forms</span>
+          </div>
+          <h2>Interactive Snippet Forms (<code>{{form:...}}</code>)</h2>
+          <p>Whenever a snippet contains <code>{{form:...}}</code>, TextForge opens a clean popup dialog when you trigger it so you can fill in values before inserting. <strong>Your last-used answers are remembered automatically</strong> per snippet (click <strong>Defaults</strong> in the modal to reset).</p>
+
+          <h3>All 5 Form Field Types</h3>
+          <table>
+            <thead>
+              <tr><th>Type</th><th>Full Syntax</th><th>Shorthand</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Text Input</strong></td><td><code>{{form:name|type=text|label=Customer Name|required}}</code></td><td><code>{{form:name}}</code></td></tr>
+              <tr><td><strong>Multi-line Box</strong></td><td><code>{{form:notes|type=textarea|placeholder=Details...}}</code></td><td><code>{{form:notes|textarea}}</code></td></tr>
+              <tr><td><strong>Dropdown</strong></td><td><code>{{form:tier|type=select|options=Free,Pro,Team|default=Pro}}</code></td><td><code>{{form:tier|select:Free,Pro,Team}}</code></td></tr>
+              <tr><td><strong>Date Picker</strong></td><td><code>{{form:due|type=date|label=Follow-up|default=today}}</code></td><td><code>{{form:due|date|default=today}}</code></td></tr>
+              <tr><td><strong>Checkbox</strong></td><td><code>{{form:rush|type=checkbox|label=Rush|true=YES|false=No|default=false}}</code></td><td><code>{{form:rush|checkbox}}</code></td></tr>
+            </tbody>
+          </table>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example · Support Ticket Form (shortcut: <code>ticket</code>)</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-form">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="form">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-form">Customer: {{form:customer|label=Customer Name|required}}
+Plan: {{form:plan|select:Free,Pro,Team|default=Pro}}
+Follow-up: {{form:due|date|default=today}}
+Escalate: {{form:escalate|checkbox|label=Escalate to Tier 2|true=YES|false=No|default=false}}
+Notes:
+{{form:notes|textarea|placeholder=Summary...}}
+
+Reply drafted for {{form:customer}}.</pre>
+            <div class="example-output">
+              <div class="example-output-label">Tip: Reusing a field</div>
+              <p>Writing <code>{{form:customer}}</code> a second time reuses the first answer without creating a duplicate input box.</p>
+            </div>
+          </div>
+        </article>
+
+        <!-- Lesson 6 -->
+        <article class="lesson-card" id="conditionals" data-keywords="if elseif elif else endif condition branch boolean checkbox">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 6 · Logic</span>
+          </div>
+          <h2>Conditionals (<code>if</code> / <code>elseif</code> / <code>else</code>)</h2>
+          <p>Show, hide, or switch paragraphs based on a form field, persistent variable, <code>clipboard</code>, or <code>selection</code>.</p>
+          <ul>
+            <li><strong>Comparison operators:</strong> <code>==</code>, <code>!=</code>, <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code>, <code>&gt;=</code></li>
+            <li><strong>Boolean operators:</strong> <code>and</code> / <code>&amp;&amp;</code>, <code>or</code> / <code>||</code>, <code>not</code> / <code>!</code></li>
+            <li><strong>Strings:</strong> Wrap literal text in quotes, e.g. <code>plan == "Pro"</code></li>
+          </ul>
+
+          <div class="callout callout-warn">
+            <strong>Important Rule:</strong> Declare a <code>{{form:...}}</code> field at least once (either in the snippet text or inside the first <code>{{if: ...}}</code>). After that, refer to it by its short name (e.g. <code>plan</code> or <code>urgent</code>) in <code>{{elseif:}}</code>, <code>{{if:}}</code>, or <code>{{calc:}}</code>.
+          </div>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example A · Branching by Dropdown + Checkbox Toggle</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-if">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="if">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-if">Hi {{form:name|default=Alex}},
+
+{{if: {{form:plan|select:Free,Pro,Team|default=Pro}} == "Free"}}You can upgrade anytime in Settings.{{elseif: plan == "Pro"}}Thanks for being a Pro member!{{else}}Your Team admin console is ready.{{endif}}
+{{if: {{form:include_docs|checkbox|label=Include docs link|default=true}}}}
+Docs: https://farman20ali.github.io/textforge/guide.html{{endif}}</pre>
+            <div class="example-output">
+              <div class="example-output-label">Result when plan = Pro and include_docs is checked</div>
+              <pre>Hi Alex,
+
+Thanks for being a Pro member!
+
+Docs: https://farman20ali.github.io/textforge/guide.html</pre>
+            </div>
+          </div>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example B · Only include Clipboard if non-empty</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-if-clip">Copy</button>
+              </div>
+            </div>
+            <pre id="ex-if-clip">{{if: len(clipboard) &gt; 0}}Copied Ref: {{clipboard}}{{else}}No reference copied.{{endif}}</pre>
+          </div>
+        </article>
+
+        <!-- Lesson 7 -->
+        <article class="lesson-card" id="loops" data-keywords="repeat endrepeat loop index index1 checklist">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 7 · Loops</span>
+          </div>
+          <h2>Repeating Blocks (<code>{{repeat:...}}</code>)</h2>
+          <p>Repeat lines or numbered checklists <code>N</code> times using a fixed count, a form field, or a math expression (capped at 200 iterations for safety).</p>
+          <ul>
+            <li><code>{{index}}</code> — 0-based counter (<code>0, 1, 2...</code>)</li>
+            <li><code>{{index1}}</code> — 1-based counter (<code>1, 2, 3...</code>)</li>
+            <li><code>{{repeat: count as step}}...{{step}}...{{endrepeat}}</code> — custom loop variable name (1-based)</li>
+          </ul>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example · Dynamic Numbered Checklist</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-repeat">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="repeat">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-repeat">Action Items ({{form:steps|default=3}}):
+{{repeat: steps}}- [ ] Step {{index1}}
+{{endrepeat}}</pre>
+            <div class="example-output">
+              <div class="example-output-label">Result when steps = 3</div>
+              <pre>Action Items (3):
+- [ ] Step 1
+- [ ] Step 2
+- [ ] Step 3</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- Lesson 8 -->
+        <article class="lesson-card" id="math" data-keywords="calc = math round floor ceil abs min max len upper lower trim contains startswith endswith replace number text">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 8 · Safe Math &amp; Helpers (Zero eval)</span>
+          </div>
+          <h2>Math &amp; Helper Functions (<code>calc</code>, <code>round</code>, <code>floor</code>, <code>ceil</code>)</h2>
+          <p>Math and helper functions are <strong>not</strong> standalone tags like <code>{{round:...}}</code>. Instead, write them <strong>inside <code>{{calc: ...}}</code>, <code>{{= ...}}</code>, or <code>{{if: ...}}</code></strong>. TextForge evaluates them with a built-in CSP-safe parser—never <code>eval()</code>.</p>
+
+          <h3>Math Functions</h3>
+          <table>
+            <thead>
+              <tr><th>Function</th><th>Purpose</th><th>Example</th><th>Output</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>round(x, d)</code></td><td>Round to nearest whole number or <code>d</code> decimals</td><td><code>{{calc: round(19.95 * 1.0825, 2)}}</code></td><td><code>21.6</code></td></tr>
+              <tr><td><code>floor(x)</code></td><td>Always round <strong>down</strong> to integer</td><td><code>{{calc: floor(135 / 60)}}</code></td><td><code>2</code></td></tr>
+              <tr><td><code>ceil(x)</code></td><td>Always round <strong>up</strong> to integer</td><td><code>{{calc: ceil(23 / 10)}}</code></td><td><code>3</code></td></tr>
+              <tr><td><code>abs(x)</code></td><td>Positive distance / magnitude</td><td><code>{{calc: abs(10 - 25)}}</code></td><td><code>15</code></td></tr>
+              <tr><td><code>min(a, b...)</code> / <code>max(a, b...)</code></td><td>Cap or clamp numbers</td><td><code>{{calc: min(discount, 50)}}</code></td><td>Caps at <code>50</code></td></tr>
+            </tbody>
+          </table>
+
+          <h3>Text &amp; Conversion Helpers</h3>
+          <table>
+            <thead>
+              <tr><th>Function</th><th>Purpose</th><th>Example</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><code>len(s)</code></td><td>Character length</td><td><code>{{if: len(notes) &gt; 100}}Long note{{endif}}</code></td></tr>
+              <tr><td><code>upper(s)</code> / <code>lower(s)</code> / <code>trim(s)</code></td><td>Case &amp; whitespace cleanup</td><td><code>{{= upper(trim(code))}}</code></td></tr>
+              <tr><td><code>contains(s, sub)</code></td><td>Case-insensitive substring check</td><td><code>{{if: contains(clipboard, "ERROR")}}Urgent{{endif}}</code></td></tr>
+              <tr><td><code>startswith(s, p)</code> / <code>endswith(s, p)</code></td><td>Prefix / suffix match</td><td><code>{{if: startswith(url, "https://")}}HTTPS{{endif}}</code></td></tr>
+              <tr><td><code>replace(s, old, new)</code></td><td>Replace substrings</td><td><code>{{= replace(slug, " ", "-")}}</code></td></tr>
+              <tr><td><code>number(v)</code> / <code>text(v)</code></td><td>Force numeric or string type</td><td><code>{{calc: number(qty) + 1}}</code></td></tr>
+            </tbody>
+          </table>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example A · Price Quote with Tax (<code>round</code>)</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-round">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="invoice">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-round">Price: ${{form:price|default=49.99}} x {{form:qty|default=3}}
+Subtotal: ${{calc: round(price * qty, 2)}}
+Tax (8.25%): ${{calc: round(price * qty * 0.0825, 2)}}
+Total: ${{calc: round(price * qty * 1.0825, 2)}}</pre>
+            <div class="example-output">
+              <div class="example-output-label">Result</div>
+              <pre>Price: $49.99 x 3
+Subtotal: $149.97
+Tax (8.25%): $12.37
+Total: $162.34</pre>
+            </div>
+          </div>
+
+          <div class="example-box">
+            <div class="example-bar">
+              <span>Example B · Convert Minutes to Hours &amp; Shipping Boxes (<code>floor</code> + <code>ceil</code>)</span>
+              <div class="example-actions">
+                <button type="button" class="mini-btn copy-btn" data-copy-target="ex-floor">Copy</button>
+                <button type="button" class="mini-btn mini-btn-primary try-btn" data-preset="timeboxes">Try in Playground</button>
+              </div>
+            </div>
+            <pre id="ex-floor">Duration: {{form:mins|default=135}} mins ({{calc: floor(mins / 60)}}h {{calc: mins % 60}}m)
+Shipping {{form:items|default=23}} items (10/box): {{calc: ceil(items / 10)}} boxes needed.</pre>
+            <div class="example-output">
+              <div class="example-output-label">Result</div>
+              <pre>Duration: 135 mins (2h 15m)
+Shipping 23 items (10/box): 3 boxes needed.</pre>
+            </div>
+          </div>
+        </article>
+
+        <!-- Lesson 9 -->
+        <article class="lesson-card" id="library-tools" data-keywords="fuzzy search bulk edit trash restore duplicate import export json csv yaml espanso text blaze">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 9 · Library Management</span>
+          </div>
+          <h2>Fuzzy Search, Bulk Edit, Trash &amp; Multi-Format Import/Export</h2>
+          <ul>
+            <li><strong>Fuzzy Search:</strong> Type partial letters (e.g., <code>tmg</code> finds <code>thanks_msg</code>) in the Snippet Manager, Popup, or Quick Palette (<code>Ctrl+Shift+F</code>).</li>
+            <li><strong>Bulk Edit:</strong> Tick the checkbox on snippet cards in the Manager to move folders, add tags, favorite, or trash multiple snippets at once.</li>
+            <li><strong>Soft-Delete Trash &amp; Restore:</strong> Deleting a snippet sends it to the <strong>Trash</strong> folder with an instant <strong>Undo</strong> toast. Restoring auto-renames if an active shortcut already uses that name.</li>
+            <li><strong>Duplicate Filter:</strong> Whenever two snippets share a shortcut or identical body, a <strong>Duplicates</strong> filter button appears in the Manager toolbar.</li>
+            <li><strong>Import &amp; Export:</strong> Import from <strong>TextForge JSON</strong>, <strong>Text Blaze JSON</strong>, <strong>CSV</strong>, or <strong>Espanso YAML</strong>. Export anytime to <strong>JSON</strong>, <strong>CSV</strong>, or <strong>Espanso YAML</strong>.</li>
+          </ul>
+        </article>
+
+        <!-- Lesson 10 -->
+        <article class="lesson-card" id="compatibility" data-keywords="gmail outlook slack linkedin whatsapp notion jira github zendesk intercom password sensitive ime">
+          <div class="lesson-header">
+            <span class="lesson-step">Lesson 10 · Site Compatibility &amp; Safety</span>
+          </div>
+          <h2>Supported Sites &amp; Sensitive-Field Protection</h2>
+          <p>TextForge includes built-in editor adapters so plain inputs and rich web editors expand cleanly:</p>
+          <ul>
+            <li><strong>Plain Inputs &amp; GitHub Markdown:</strong> Direct value splicing with exact <code>{{cursor}}</code> placement and 1-key <code>Ctrl+Z</code> undo.</li>
+            <li><strong>Rich Web Editors:</strong> Gmail (Closure), Outlook Web (RoosterJS), Slack (Quill), LinkedIn, WhatsApp Web (Lexical), Notion, Jira/Confluence (ProseMirror), and Helpdesks (Zendesk, Intercom, Freshdesk).</li>
+            <li><strong>Always Protected:</strong> Password fields, credit-card/OTP inputs (<code>autocomplete="one-time-code"</code>, <code>cc-*</code>), untrusted synthetic script events, and active IME composition (e.g. Urdu/Arabic/CJK typing) are never interrupted.</li>
+          </ul>
+        </article>
+
+        <!-- Interactive Playground -->
+        <article class="lesson-card" id="playground" data-keywords="playground simulator tester test try live">
+          <div class="lesson-header">
+            <span class="lesson-step">Interactive Sandbox · 100% Client-Side</span>
+          </div>
+          <h2>Live Snippet Playground</h2>
+          <p>Edit any snippet template below or click a preset to see how TextForge resolves forms, <code>if/else</code>, <code>repeat</code>, <code>calc</code>, <code>round</code>, <code>floor</code>, <code>ceil</code>, dates, clipboard, and selection.</p>
+
+          <div class="preset-row">
+            <button type="button" class="mini-btn try-btn" data-preset="invoice">Preset: Invoice (round)</button>
+            <button type="button" class="mini-btn try-btn" data-preset="timeboxes">Preset: Time &amp; Boxes (floor/ceil)</button>
+            <button type="button" class="mini-btn try-btn" data-preset="if">Preset: If/Else + Checkbox</button>
+            <button type="button" class="mini-btn try-btn" data-preset="repeat">Preset: Repeat Checklist</button>
+            <button type="button" class="mini-btn try-btn" data-preset="clipboard">Preset: Clipboard &amp; Page</button>
+            <button type="button" class="mini-btn try-btn" data-preset="selection">Preset: Selection Transform</button>
+          </div>
+
+          <div class="playground-vars">
+            <div class="playground-var-field">
+              <label for="pg-price">price</label>
+              <input id="pg-price" class="playground-input" type="text" value="49.99">
+            </div>
+            <div class="playground-var-field">
+              <label for="pg-qty">qty</label>
+              <input id="pg-qty" class="playground-input" type="text" value="3">
+            </div>
+            <div class="playground-var-field">
+              <label for="pg-mins">mins</label>
+              <input id="pg-mins" class="playground-input" type="text" value="135">
+            </div>
+            <div class="playground-var-field">
+              <label for="pg-items">items</label>
+              <input id="pg-items" class="playground-input" type="text" value="23">
+            </div>
+            <div class="playground-var-field">
+              <label for="pg-plan">plan</label>
+              <input id="pg-plan" class="playground-input" type="text" value="Pro">
+            </div>
+            <div class="playground-var-field">
+              <label for="pg-steps">steps</label>
+              <input id="pg-steps" class="playground-input" type="text" value="3">
+            </div>
+            <div class="playground-var-field">
+              <label for="pg-clipboard">clipboard</label>
+              <input id="pg-clipboard" class="playground-input" type="text" value="ERR-404: Timeout">
+            </div>
+            <div class="playground-var-field">
+              <label for="pg-selection">selection</label>
+              <input id="pg-selection" class="playground-input" type="text" value="urgent fix">
+            </div>
+          </div>
+
+          <div class="playground-grid">
+            <div class="playground-col">
+              <label class="playground-label" for="pg-template">Snippet Template</label>
+              <textarea id="pg-template" class="playground-textarea">Price: ${{form:price|default=49.99}} x {{form:qty|default=3}}
+Subtotal: ${{calc: round(price * qty, 2)}}
+Tax (8.25%): ${{calc: round(price * qty * 0.0825, 2)}}
+Total: ${{calc: round(price * qty * 1.0825, 2)}}</textarea>
+            </div>
+            <div class="playground-col">
+              <span class="playground-label">Expanded Output</span>
+              <div id="pg-output" class="playground-result" aria-live="polite"></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    TextForge by alienhub · Licensed under Apache-2.0 · <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a> · <a href="https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/" target="_blank" rel="noopener noreferrer">Firefox Add-ons</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/farman20ali/textforge/issues">Support</a>
+  </footer>
+
+  <script defer src="guide.js"></script>
+</body>
+</html>

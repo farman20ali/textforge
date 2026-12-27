@@ -1,13 +1,25 @@
 // Manager JavaScript
 import {
+  detectSnippetDuplicates,
   parseImportedSnippets,
   serializeSnippetsToCsv,
+  serializeSnippetsToEspansoYaml,
 } from '../modules/importExport/ImportExportModule';
+import { searchSnippets } from '../modules/search/FuzzySearch';
+import {
+  hasClipboardPlaceholder,
+  isValidPlaceholderToken,
+} from '../modules/placeholders/PlaceholderResolver';
+import { readClipboardTextSafe } from '../modules/placeholders/ClipboardHelper';
 
 class SnippetManager {
   constructor() {
     this.snippets = [];
+    this.trashedSnippets = [];
     this.filteredSnippets = [];
+    this.selectedIds = new Set();
+    this.duplicateIds = new Set();
+    this.showDuplicatesOnly = false;
     this.currentFolder = 'all';
     this.currentTag = null;
     this.sortBy = 'updated';
@@ -97,6 +109,34 @@ class SnippetManager {
     document.getElementById('import-btn').addEventListener('click', this.handleImport.bind(this));
     document.getElementById('export-btn').addEventListener('click', this.handleExport.bind(this));
     document.getElementById('export-csv-btn')?.addEventListener('click', this.handleExportCsv.bind(this));
+    document.getElementById('export-yaml-btn')?.addEventListener('click', this.handleExportYaml.bind(this));
+    document.getElementById('duplicates-filter-btn')?.addEventListener('click', () => {
+      this.showDuplicatesOnly = !this.showDuplicatesOnly;
+      document
+        .getElementById('duplicates-filter-btn')
+        ?.classList.toggle('btn-dup-active', this.showDuplicatesOnly);
+      this.applyCurrentFilters();
+      this.renderSnippets();
+    });
+
+    document.getElementById('bulk-select-all-btn')?.addEventListener('click', () => {
+      this.filteredSnippets.forEach((s) => this.selectedIds.add(s.id));
+      this.updateBulkBar();
+      this.renderSnippets();
+    });
+    document.getElementById('bulk-clear-btn')?.addEventListener('click', () => {
+      this.selectedIds.clear();
+      this.updateBulkBar();
+      this.renderSnippets();
+    });
+    document.getElementById('bulk-move-btn')?.addEventListener('click', () => this.bulkMoveFolder());
+    document.getElementById('bulk-tag-btn')?.addEventListener('click', () => this.bulkAddTag());
+    document.getElementById('bulk-fav-btn')?.addEventListener('click', () => this.bulkToggleFavorite());
+    document.getElementById('bulk-delete-btn')?.addEventListener('click', () => this.bulkTrashSelected());
+    document.getElementById('bulk-restore-btn')?.addEventListener('click', () => this.bulkRestoreSelected());
+    document.getElementById('bulk-perm-delete-btn')?.addEventListener('click', () => this.bulkPermDeleteSelected());
+    document.getElementById('empty-trash-btn')?.addEventListener('click', () => this.emptyTrash());
+
     document.getElementById('settings-btn').addEventListener('click', this.openSettings.bind(this));
 
     document.getElementById('modal-close').addEventListener('click', this.hideModal.bind(this));
@@ -106,9 +146,20 @@ class SnippetManager {
 
     document.addEventListener('click', this.handleFolderClick.bind(this));
 
+    document.addEventListener('change', (e) => {
+      if (e.target?.classList?.contains('snippet-select-cb')) {
+        const id = e.target.getAttribute('data-id');
+        if (!id) return;
+        if (e.target.checked) this.selectedIds.add(id);
+        else this.selectedIds.delete(id);
+        e.target.closest('.snippet-card')?.classList.toggle('selected', e.target.checked);
+        this.updateBulkBar();
+      }
+    });
+
     document.addEventListener('click', (e) => {
       const btn = e.target?.closest?.(
-        '.copy-snippet-btn, .favorite-btn, .edit-btn, .duplicate-btn, .delete-btn'
+        '.copy-snippet-btn, .favorite-btn, .edit-btn, .duplicate-btn, .delete-btn, .restore-btn, .perm-delete-btn'
       );
       if (!btn) return;
       const snippetId = btn.getAttribute('data-id');
@@ -124,6 +175,10 @@ class SnippetManager {
         this.duplicateSnippet(snippetId);
       } else if (btn.classList.contains('delete-btn')) {
         this.deleteSnippet(snippetId);
+      } else if (btn.classList.contains('restore-btn')) {
+        this.restoreSnippet(snippetId);
+      } else if (btn.classList.contains('perm-delete-btn')) {
+        this.permanentlyDeleteSnippet(snippetId);
       }
     });
 
@@ -138,9 +193,12 @@ class SnippetManager {
     const snippet = this.snippets.find((s) => s.id === id);
     if (!snippet) return;
     try {
+      const clipboard = hasClipboardPlaceholder(snippet.content)
+        ? await readClipboardTextSafe()
+        : '';
       const res = await chrome.runtime.sendMessage({
         type: 'RESOLVE_CONTENT',
-        payload: { content: snippet.content },
+        payload: { content: snippet.content, clipboard },
       });
       const text = res?.success ? res.data.text : snippet.content;
       await navigator.clipboard.writeText(text);
@@ -164,14 +222,22 @@ class SnippetManager {
     const showOverlay = !options.silent && !this.hasLoadedOnce;
     try {
       if (showOverlay) this.showLoading();
-      const response = await chrome.runtime.sendMessage({ type: 'GET_SNIPPETS' });
+      const [response, trashResponse] = await Promise.all([
+        chrome.runtime.sendMessage({ type: 'GET_SNIPPETS' }),
+        chrome.runtime.sendMessage({ type: 'GET_TRASH' }),
+      ]);
       if (reqId !== this.loadRequestId) return;
       if (response?.success) {
         this.snippets = response.data || [];
+        this.trashedSnippets = trashResponse?.success ? trashResponse.data || [] : [];
+        const dupInfo = detectSnippetDuplicates(this.snippets);
+        this.duplicateIds = dupInfo.duplicateIds;
+        this.updateDuplicatesButton();
         this.hasLoadedOnce = true;
         this.applyCurrentFilters();
       } else if (!this.hasLoadedOnce) {
         this.snippets = [];
+        this.trashedSnippets = [];
         this.filteredSnippets = [];
       }
     } catch (error) {
@@ -180,6 +246,19 @@ class SnippetManager {
       this.showToast('Failed to load snippets', 'error');
     } finally {
       if (showOverlay) this.hideLoading();
+    }
+  }
+
+  updateDuplicatesButton() {
+    const btn = document.getElementById('duplicates-filter-btn');
+    const countEl = document.getElementById('duplicates-count');
+    if (!btn || !countEl) return;
+    const count = this.duplicateIds.size;
+    countEl.textContent = String(count);
+    btn.classList.toggle('hidden', count === 0 && !this.showDuplicatesOnly);
+    if (count === 0 && this.showDuplicatesOnly) {
+      this.showDuplicatesOnly = false;
+      btn.classList.remove('btn-dup-active');
     }
   }
 
@@ -205,34 +284,34 @@ class SnippetManager {
   }
 
   applyCurrentFilters() {
-    let base = [...this.snippets];
-    if (this.currentTag) {
-      base = base.filter((s) => Array.isArray(s.tags) && s.tags.includes(this.currentTag));
-    } else {
-      switch (this.currentFolder) {
-        case 'all':
-          break;
-        case 'recent':
-          base = this.getRecentSnippets();
-          break;
-        case 'favorites':
-          base = this.getFavoriteSnippets();
-          break;
-        default:
-          base = base.filter((s) => s.folder === this.currentFolder);
+    const inTrash = this.currentFolder === 'trash';
+    let base = inTrash ? [...this.trashedSnippets] : [...this.snippets];
+    if (!inTrash) {
+      if (this.currentTag) {
+        base = base.filter((s) => Array.isArray(s.tags) && s.tags.includes(this.currentTag));
+      } else {
+        switch (this.currentFolder) {
+          case 'all':
+            break;
+          case 'recent':
+            base = this.getRecentSnippets();
+            break;
+          case 'favorites':
+            base = this.getFavoriteSnippets();
+            break;
+          default:
+            base = base.filter((s) => s.folder === this.currentFolder);
+        }
+      }
+      if (this.showDuplicatesOnly) {
+        base = base.filter((s) => this.duplicateIds.has(s.id));
       }
     }
 
-    const query = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+    const query = (document.getElementById('search-input')?.value || '').trim();
     if (query) {
-      base = base.filter(
-        (snippet) =>
-          String(snippet.shortcut || '').toLowerCase().includes(query) ||
-          String(snippet.content || '').toLowerCase().includes(query) ||
-          String(snippet.description || '').toLowerCase().includes(query) ||
-          (Array.isArray(snippet.tags) &&
-            snippet.tags.some((tag) => String(tag).toLowerCase().includes(query)))
-      );
+      this.filteredSnippets = searchSnippets(base, query);
+      return;
     }
 
     base.sort((a, b) => {
@@ -252,13 +331,39 @@ class SnippetManager {
     this.filteredSnippets = base;
   }
 
+  updateBulkBar() {
+    const bar = document.getElementById('bulk-bar');
+    const countEl = document.getElementById('bulk-selected-count');
+    const activeActions = document.getElementById('bulk-active-actions');
+    const trashActions = document.getElementById('bulk-trash-actions');
+    if (!bar || !countEl) return;
+
+    const visibleIds = new Set(this.filteredSnippets.map((s) => s.id));
+    for (const id of Array.from(this.selectedIds)) {
+      if (!visibleIds.has(id)) this.selectedIds.delete(id);
+    }
+
+    const count = this.selectedIds.size;
+    bar.classList.toggle('hidden', count === 0);
+    countEl.textContent = `${count} selected`;
+
+    const inTrash = this.currentFolder === 'trash';
+    activeActions?.classList.toggle('hidden', inTrash);
+    trashActions?.classList.toggle('hidden', !inTrash);
+  }
+
   renderSnippets() {
     const grid = document.getElementById('snippet-grid');
     const emptyState = document.getElementById('empty-state');
+    const trashBanner = document.getElementById('trash-banner');
     const tabVariables = document.getElementById('tab-variables');
     const onVariablesTab = tabVariables?.classList.contains('active');
 
     if (onVariablesTab) return;
+
+    const inTrash = this.currentFolder === 'trash';
+    trashBanner?.classList.toggle('hidden', !inTrash || this.trashedSnippets.length === 0);
+    this.updateBulkBar();
 
     if (this.filteredSnippets.length === 0) {
       grid.classList.add('hidden');
@@ -272,8 +377,9 @@ class SnippetManager {
     const fragment = document.createDocumentFragment();
     this.filteredSnippets.forEach((snippet) => {
       const id = String(snippet.id ?? '');
+      const isSelected = this.selectedIds.has(id);
       const card = document.createElement('div');
-      card.className = 'snippet-card';
+      card.className = `snippet-card${isSelected ? ' selected' : ''}`;
       card.setAttribute('data-id', id);
 
       const topSection = document.createElement('div');
@@ -282,6 +388,14 @@ class SnippetManager {
 
       const shortcutWrap = document.createElement('div');
       shortcutWrap.className = 'snippet-shortcut-wrap';
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'snippet-select-cb';
+      cb.setAttribute('data-id', id);
+      cb.setAttribute('aria-label', `Select ${snippet.shortcut}`);
+      cb.checked = isSelected;
+      shortcutWrap.appendChild(cb);
 
       const shortcutEl = document.createElement('div');
       shortcutEl.className = 'snippet-shortcut';
@@ -293,6 +407,13 @@ class SnippetManager {
         folderPill.className = 'snippet-folder-pill';
         folderPill.textContent = String(snippet.folder);
         shortcutWrap.appendChild(folderPill);
+      }
+
+      if (!inTrash && this.duplicateIds.has(id)) {
+        const dupPill = document.createElement('span');
+        dupPill.className = 'snippet-dup-pill';
+        dupPill.textContent = 'Duplicate';
+        shortcutWrap.appendChild(dupPill);
       }
 
       const actions = document.createElement('div');
@@ -309,18 +430,25 @@ class SnippetManager {
         return btn;
       };
 
-      actions.append(
-        makeActionBtn('action-btn copy-snippet-btn', 'Copy resolved text', 'Copy resolved text', '📋'),
-        makeActionBtn(
-          `action-btn favorite-btn${snippet.favorite ? ' fav-active' : ''}`,
-          'Toggle favorite',
-          'Toggle favorite',
-          snippet.favorite ? '★' : '☆'
-        ),
-        makeActionBtn('action-btn edit-btn', 'Edit', 'Edit snippet', '✏️'),
-        makeActionBtn('action-btn duplicate-btn', 'Duplicate', 'Duplicate snippet', '📄'),
-        makeActionBtn('action-btn delete-btn', 'Delete', 'Delete snippet', '🗑️')
-      );
+      if (inTrash) {
+        actions.append(
+          makeActionBtn('action-btn restore-btn', 'Restore snippet', 'Restore snippet', '↩️'),
+          makeActionBtn('action-btn perm-delete-btn', 'Delete forever', 'Delete forever', '❌')
+        );
+      } else {
+        actions.append(
+          makeActionBtn('action-btn copy-snippet-btn', 'Copy resolved text', 'Copy resolved text', '📋'),
+          makeActionBtn(
+            `action-btn favorite-btn${snippet.favorite ? ' fav-active' : ''}`,
+            'Toggle favorite',
+            'Toggle favorite',
+            snippet.favorite ? '★' : '☆'
+          ),
+          makeActionBtn('action-btn edit-btn', 'Edit', 'Edit snippet', '✏️'),
+          makeActionBtn('action-btn duplicate-btn', 'Duplicate', 'Duplicate snippet', '📄'),
+          makeActionBtn('action-btn delete-btn', 'Move to Trash', 'Move snippet to Trash', '🗑️')
+        );
+      }
 
       header.append(shortcutWrap, actions);
       topSection.appendChild(header);
@@ -396,6 +524,7 @@ class SnippetManager {
     setCount('personal-count', this.snippets.filter((s) => s.folder === 'personal').length);
     setCount('templates-count', this.snippets.filter((s) => s.folder === 'templates').length);
     setCount('imported-count', this.snippets.filter((s) => s.folder === 'imported').length);
+    setCount('trash-count', this.trashedSnippets.length);
     setCount('total-snippets', this.snippets.length);
   }
 
@@ -424,6 +553,7 @@ class SnippetManager {
 
   filterByFolder(folder) {
     this.currentFolder = folder;
+    this.selectedIds.clear();
     this.applyCurrentFilters();
     this.renderSnippets();
   }
@@ -767,8 +897,6 @@ class SnippetManager {
   }
 
   async deleteSnippet(id) {
-    if (!confirm('Are you sure you want to delete this snippet?')) return;
-
     try {
       const response = await chrome.runtime.sendMessage({
         type: 'DELETE_SNIPPET',
@@ -776,18 +904,198 @@ class SnippetManager {
       });
 
       if (response?.success) {
-        this.showToast('Snippet deleted successfully!', 'success');
+        this.selectedIds.delete(id);
+        this.showUndoToast('Snippet moved to Trash', async () => {
+          await this.restoreSnippet(id);
+        });
         await this.loadSnippets({ silent: true });
         await this.loadStats();
         this.renderSnippets();
         this.renderTags();
         this.updateCounts();
       } else {
-        this.showToast('Failed to delete snippet', 'error');
+        this.showToast('Failed to move snippet to Trash', 'error');
+      }
+    } catch {
+      this.showToast('Failed to move snippet to Trash', 'error');
+    }
+  }
+
+  async restoreSnippet(id) {
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'RESTORE_SNIPPET',
+        payload: { id },
+      });
+      if (response?.success) {
+        this.selectedIds.delete(id);
+        this.showToast('Snippet restored!', 'success');
+        await this.loadSnippets({ silent: true });
+        await this.loadStats();
+        this.renderSnippets();
+        this.renderTags();
+        this.updateCounts();
+      }
+    } catch {
+      this.showToast('Failed to restore snippet', 'error');
+    }
+  }
+
+  async permanentlyDeleteSnippet(id) {
+    if (!confirm('Permanently delete this snippet? This cannot be undone.')) return;
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'PERMANENT_DELETE_SNIPPET',
+        payload: { id },
+      });
+      if (response?.success) {
+        this.selectedIds.delete(id);
+        this.showToast('Snippet deleted permanently', 'success');
+        await this.loadSnippets({ silent: true });
+        this.renderSnippets();
+        this.updateCounts();
       }
     } catch {
       this.showToast('Failed to delete snippet', 'error');
     }
+  }
+
+  async emptyTrash() {
+    if (this.trashedSnippets.length === 0) return;
+    if (!confirm(`Permanently delete all ${this.trashedSnippets.length} trashed snippet(s)?`)) return;
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'EMPTY_TRASH' });
+      if (response?.success) {
+        this.selectedIds.clear();
+        this.showToast('Trash emptied', 'success');
+        await this.loadSnippets({ silent: true });
+        this.renderSnippets();
+        this.updateCounts();
+      }
+    } catch {
+      this.showToast('Failed to empty Trash', 'error');
+    }
+  }
+
+  async bulkMoveFolder() {
+    const ids = Array.from(this.selectedIds);
+    const folder = document.getElementById('bulk-folder-select')?.value || 'default';
+    if (!ids.length) return;
+    const res = await chrome.runtime.sendMessage({
+      type: 'BULK_UPDATE_SNIPPETS',
+      payload: { ids, updates: { folder } },
+    });
+    if (res?.success) {
+      this.showToast(`Moved ${res.data?.updated || ids.length} snippet(s)`, 'success');
+      await this.loadSnippets({ silent: true });
+      this.renderSnippets();
+      this.updateCounts();
+    }
+  }
+
+  async bulkAddTag() {
+    const ids = Array.from(this.selectedIds);
+    const tagInput = document.getElementById('bulk-tag-input');
+    const tag = (tagInput?.value || '').trim();
+    if (!ids.length || !tag) return;
+    const res = await chrome.runtime.sendMessage({
+      type: 'BULK_UPDATE_SNIPPETS',
+      payload: { ids, updates: { addTags: [tag] } },
+    });
+    if (res?.success) {
+      if (tagInput) tagInput.value = '';
+      this.showToast(`Tagged ${res.data?.updated || ids.length} snippet(s)`, 'success');
+      await this.loadSnippets({ silent: true });
+      this.renderSnippets();
+      this.renderTags();
+    }
+  }
+
+  async bulkToggleFavorite() {
+    const ids = Array.from(this.selectedIds);
+    if (!ids.length) return;
+    const selected = this.snippets.filter((s) => this.selectedIds.has(s.id));
+    const allFav = selected.length > 0 && selected.every((s) => Boolean(s.favorite));
+    const res = await chrome.runtime.sendMessage({
+      type: 'BULK_UPDATE_SNIPPETS',
+      payload: { ids, updates: { favorite: !allFav } },
+    });
+    if (res?.success) {
+      this.showToast(allFav ? 'Removed from favorites' : 'Marked as favorite', 'success');
+      await this.loadSnippets({ silent: true });
+      this.renderSnippets();
+      this.updateCounts();
+    }
+  }
+
+  async bulkTrashSelected() {
+    const ids = Array.from(this.selectedIds);
+    if (!ids.length) return;
+    const res = await chrome.runtime.sendMessage({
+      type: 'BULK_DELETE_SNIPPETS',
+      payload: { ids },
+    });
+    if (res?.success) {
+      this.selectedIds.clear();
+      this.showToast(`Moved ${res.data?.deleted || ids.length} snippet(s) to Trash`, 'success');
+      await this.loadSnippets({ silent: true });
+      await this.loadStats();
+      this.renderSnippets();
+      this.renderTags();
+      this.updateCounts();
+    }
+  }
+
+  async bulkRestoreSelected() {
+    const ids = Array.from(this.selectedIds);
+    if (!ids.length) return;
+    const res = await chrome.runtime.sendMessage({
+      type: 'BULK_RESTORE_SNIPPETS',
+      payload: { ids },
+    });
+    if (res?.success) {
+      this.selectedIds.clear();
+      this.showToast(`Restored ${res.data?.restored || ids.length} snippet(s)`, 'success');
+      await this.loadSnippets({ silent: true });
+      this.renderSnippets();
+      this.renderTags();
+      this.updateCounts();
+    }
+  }
+
+  async bulkPermDeleteSelected() {
+    const ids = Array.from(this.selectedIds);
+    if (!ids.length) return;
+    if (!confirm(`Permanently delete ${ids.length} selected snippet(s)?`)) return;
+    for (const id of ids) {
+      await chrome.runtime.sendMessage({
+        type: 'PERMANENT_DELETE_SNIPPET',
+        payload: { id },
+      });
+    }
+    this.selectedIds.clear();
+    this.showToast('Deleted selected snippets permanently', 'success');
+    await this.loadSnippets({ silent: true });
+    this.renderSnippets();
+    this.updateCounts();
+  }
+
+  showUndoToast(message, onUndo) {
+    const toast = document.createElement('div');
+    toast.className = 'toast success';
+    const text = document.createElement('span');
+    text.textContent = message;
+    const undoBtn = document.createElement('button');
+    undoBtn.type = 'button';
+    undoBtn.className = 'toast-undo-btn';
+    undoBtn.textContent = 'Undo';
+    undoBtn.addEventListener('click', () => {
+      toast.remove();
+      void onUndo();
+    });
+    toast.append(text, undoBtn);
+    document.getElementById('toast-container').appendChild(toast);
+    setTimeout(() => toast.remove(), 4500);
   }
 
   async handleImport() {
@@ -880,6 +1188,25 @@ class SnippetManager {
     }
   }
 
+  async handleExportYaml() {
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'EXPORT_SNIPPETS' });
+      if (response?.success) {
+        const yaml = serializeSnippetsToEspansoYaml(response.data || []);
+        const blob = new Blob([yaml], { type: 'text/yaml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `textforge-espanso-${new Date().toISOString().split('T')[0]}.yml`;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.showToast('Snippets exported as Espanso YAML!', 'success');
+      }
+    } catch {
+      this.showToast('Failed to export YAML', 'error');
+    }
+  }
+
   async handlePreview() {
     const panel = document.getElementById('preview-panel');
     const textarea = document.getElementById('snippet-content');
@@ -888,9 +1215,10 @@ class SnippetManager {
     panel.classList.remove('hidden');
     panel.textContent = 'Resolving...';
     try {
+      const clipboard = hasClipboardPlaceholder(raw) ? await readClipboardTextSafe() : '';
       const res = await chrome.runtime.sendMessage({
         type: 'RESOLVE_CONTENT',
-        payload: { content: raw },
+        payload: { content: raw, clipboard },
       });
       panel.textContent = res?.success ? res.data.text : raw;
     } catch {
@@ -942,9 +1270,7 @@ class SnippetManager {
     let match;
     while ((match = tokenPattern.exec(val)) !== null) {
       const inner = match[0].slice(2, -2).trim();
-      if (/^(date|time|datetime|now|uuid|cursor|page:title|page:url)$/i.test(inner)) continue;
-      if (/^(date|time|datetime|uppercase|lowercase|capitalize|random|snippet):/i.test(inner)) continue;
-      if (/^(var:|config:)/i.test(inner)) continue;
+      if (isValidPlaceholderToken(inner)) continue;
       invalids.push({ token: match[0], index: match.index });
     }
     if (invalids.length) {
@@ -973,7 +1299,7 @@ document.addEventListener('DOMContentLoaded', () => {
       hideAC();
       return;
     }
-    acBox.innerHTML = '';
+    acBox.replaceChildren();
     items.forEach((name) => {
       const item = document.createElement('div');
       item.className = 'ac-item';
@@ -1157,7 +1483,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function renderVariablesTable() {
     if (!variablesTbody) return;
     const vars = filteredVariables();
-    variablesTbody.innerHTML = '';
+    variablesTbody.replaceChildren();
     variablesEmpty?.classList.toggle('hidden', vars.length > 0);
 
     vars.forEach((variable) => {
@@ -1211,7 +1537,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function createInlineEdit(tr, variable) {
-    tr.innerHTML = '';
+    tr.replaceChildren();
     const nameTd = document.createElement('td');
     const valueTd = document.createElement('td');
     const actionsTd = document.createElement('td');
@@ -1449,9 +1775,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const raw = contentInput.value;
     previewPanel.textContent = 'Resolving...';
     try {
+      const clipboard = hasClipboardPlaceholder(raw) ? await readClipboardTextSafe() : '';
       const res = await chrome.runtime.sendMessage({
         type: 'RESOLVE_CONTENT',
-        payload: { content: raw },
+        payload: { content: raw, clipboard },
       });
       previewPanel.textContent = res?.success ? res.data.text : raw;
     } catch {

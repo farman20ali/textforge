@@ -14,6 +14,7 @@ Repository: `https://github.com/farman20ali/textforge`
 - **Privacy Policy URL:** `https://farman20ali.github.io/textforge/privacy.html`
 - **Homepage / Support URL:** `https://farman20ali.github.io/textforge/` / `https://github.com/farman20ali/textforge/issues`
 - **Chrome Web Store Listing:** `https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm`
+- **Firefox Add-ons Listing:** `https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/`
 
 > **Policy rule:** Never include competitor brand names anywhere in the title, summary, or description.
 
@@ -41,5 +42,5 @@ Repository: `https://github.com/farman20ali/textforge`
 - [x] Enable **GitHub Pages** in repository Settings → Pages → Source: **GitHub Actions** (`pages.yml`) — live at `https://farman20ali.github.io/textforge/`.
 - [x] Publish/update the Chrome Web Store listing under `alienhub` (`https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm`).
 - [ ] Submit `packages/extension/releases/textforge-chrome-v1.0.2.zip` to **Microsoft Edge Add-ons**.
-- [x] Submit `packages/extension/releases/textforge-firefox-v1.0.2.zip` to **Firefox Add-ons (AMO)** (`https://addons.mozilla.org/en-US/developers/addon/textforge-local-text-expander/edit`).
+- [x] Publish/update the Firefox Add-ons (AMO) listing (`https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/`).
 - [ ] Run the 10-snippet / 10-site competitor teardown and 10 user interviews to lock the Phase 1 launch persona.

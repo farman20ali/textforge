@@ -10,7 +10,7 @@ By **alienhub** · **The open-source, local-first text expander you can audit.**
 
 Create unlimited text shortcuts with dynamic placeholders and reusable variables—stored locally in your browser with zero tracking, zero network requests (`connect-src 'none'`), and strict per-site permissions.
 
-🧩 **[Install on Chrome Web Store](https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm)** · 🌐 **[Project Site & Privacy Policy](https://farman20ali.github.io/textforge/)** · 🔒 **[Security & Reproducible Builds](https://farman20ali.github.io/textforge/security.html)**
+🧩 **[Chrome Web Store](https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm)** · 🦊 **[Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/)** · 📖 **[Learning Portal & Docs](https://farman20ali.github.io/textforge/guide.html)** · 🌐 **[Project Site & Privacy](https://farman20ali.github.io/textforge/)** · 🔒 **[Security](https://farman20ali.github.io/textforge/security.html)**
 
 ## Current Features
 
@@ -18,13 +18,35 @@ Create unlimited text shortcuts with dynamic placeholders and reusable variables
 - **Zero-Network Guarantee**: Enforces `connect-src 'none'` in the extension Content Security Policy and includes a built-in Privacy & Data Audit panel in Settings.
 - **Minimal Per-Site Permissions**: No `<all_urls>` access at install. Approve starter sites in one click or enable individual sites from the popup via `optional_host_permissions`.
 - **Sensitive-Field & IME Protection**: Automatically skips password, credit-card, and one-time-code inputs, ignores untrusted synthetic events, and respects active IME composition.
-- **Dynamic Placeholders & Variables**: Supports `{{date}}`, `{{date:YYYY/MM/DD}}`, `{{time}}`, `{{time:HH:mm:ss}}`, `{{datetime}}`, `{{uuid}}`, `{{cursor}}`, `{{var:name|default}}`, and `{{config:path}}`.
+- **Dynamic Placeholders, Forms & Safe Logic**: Supports `{{date}}`, `{{date:YYYY/MM/DD}}`, `{{time}}`, `{{time:HH:mm:ss}}`, `{{datetime}}`, `{{uuid}}`, `{{cursor}}`, `{{clipboard}}`, `{{selection}}`, `{{form:...}}` interactive Shadow-DOM modals, `{{if:...}}`/`{{repeat:...}}`/`{{calc:...}}` (zero `eval`), `{{var:name|default}}`, and `{{config:path}}`.
+- **Library Management & Multi-Format Import/Export**: Fuzzy search, bulk edit, duplicate detection, soft-delete Trash/Restore, plus JSON, Text Blaze JSON, CSV, and Espanso YAML import/export.
+- **Top-10 Site Adapters**: Built-in editor adapters and [Compatibility Matrix](docs/compatibility/matrix.md) covering plain inputs, Gmail, Outlook Web, Slack, LinkedIn, WhatsApp Web, Notion, Jira, GitHub, and helpdesks.
 - **Trigger Modes & Domain Rules**: Expand on `Space`, `Tab`, `Enter`, `Ctrl+Space`, or `Immediate`, with allowlist/blocklist domain rules.
 - **Keyboard Shortcuts & Omnibox**:
   - `Ctrl+Shift+E` — Toggle expansion on/off
   - `Ctrl+Shift+M` — Open Snippet Manager
   - `Ctrl+Shift+F` — Search snippets in Manager
   - Type `tf <query>` in the address bar to search and insert snippets
+
+## Quick Usage & Dynamic Syntax
+
+1. **Create a snippet:** Press `Ctrl+Shift+M` (or open Popup → **Manage**), click **+ New Snippet**, enter a shortcut (e.g., `sig`) and content, and save.
+2. **Enable a site:** Click the TextForge toolbar icon on any website and click **Enable on this site** (or enable Starter Sites in Settings).
+3. **Expand anywhere:** Type your shortcut + `Space` (or your configured trigger), press `Ctrl+Shift+F` for the Quick Palette, or type `tf <query>` in the address bar. Press `Ctrl+Z` immediately to undo a plain-field expansion.
+
+### Common Snippet Building Blocks
+
+| What you want | Example you put in a snippet |
+| --- | --- |
+| Dates, offsets & cursor | `Follow up on {{date:+7d:MMM D, YYYY}} — {{cursor}}` |
+| Current tab info | `Ref: {{page:title}} ({{page:url}})` |
+| Clipboard & highlighted text | `> {{clipboard}}` · `**{{selection}}**` *(enable `clipboardRead` in Settings for `{{clipboard}}`)* |
+| Interactive popup form | `Hi {{form:name\|label=Customer\|required}}, tier: {{form:tier\|select:Free,Pro,Team\|default=Pro}}` |
+| Conditional block (`if/else`) | `{{if: {{form:urgent\|checkbox\|label=Urgent}}}}[URGENT] {{endif}}Ticket update` |
+| Repeat loop | `{{repeat: 3}}#{{index1}} {{endrepeat}}` *(multi-line loops supported)* |
+| Math (`calc`, `round`, `floor`, `ceil`) | `Total: ${{calc: round(price * qty * 1.08, 2)}}` · `{{calc: floor(mins / 60)}}h {{calc: mins % 60}}m` |
+
+👉 **Read the full guide with step-by-step examples:** [Snippets, Forms & Dynamic Placeholders Guide](docs/guides/snippets-and-placeholders.md)
 
 ## Quick Start
 
@@ -78,10 +100,12 @@ textforge/
 
 ## Documentation
 
+- [Snippets, Forms & Dynamic Placeholders Guide](docs/guides/snippets-and-placeholders.md)
 - [Product Strategy & Roadmap](docs/strategy/product-strategy-and-roadmap.md)
 - [Architecture & Schema ADR](docs/architecture/adr-001-build-and-schema.md)
 - [Setup Guide](docs/guides/setup.md)
 - [Command Reference](docs/guides/commands.md)
+- [Compatibility Matrix](docs/compatibility/matrix.md)
 - [Publishing & Store Listing Guide](docs/guides/publishing.md) & [Store Metadata](docs/guides/store-listing.md)
 - [Release Notes (`docs/release/`)](docs/release/release_doc_v1.0.2.md)
 - [Privacy Policy](PRIVACY.md)

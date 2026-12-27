@@ -284,3 +284,87 @@ export function serializeSnippetsToCsv(
   );
   return [header, ...rows].join('\n') + '\n';
 }
+
+export interface DuplicateGroup<T> {
+  reason: 'content' | 'shortcut';
+  key: string;
+  items: T[];
+}
+
+export function detectSnippetDuplicates<
+  T extends { id?: string; shortcut?: string; content?: string }
+>(snippets: T[]): { duplicateIds: Set<string>; groups: DuplicateGroup<T>[] } {
+  const byContent = new Map<string, T[]>();
+  const byShortcut = new Map<string, T[]>();
+
+  for (const s of snippets || []) {
+    const normContent = String(s.content || '').trim().replace(/\s+/g, ' ');
+    if (normContent) {
+      const list = byContent.get(normContent) || [];
+      list.push(s);
+      byContent.set(normContent, list);
+    }
+    const normShortcut = String(s.shortcut || '').trim().toLowerCase();
+    if (normShortcut) {
+      const list = byShortcut.get(normShortcut) || [];
+      list.push(s);
+      byShortcut.set(normShortcut, list);
+    }
+  }
+
+  const groups: DuplicateGroup<T>[] = [];
+  const duplicateIds = new Set<string>();
+
+  for (const [key, items] of byShortcut.entries()) {
+    if (items.length > 1) {
+      groups.push({ reason: 'shortcut', key, items });
+      items.forEach((it) => {
+        if (it.id) duplicateIds.add(it.id);
+      });
+    }
+  }
+
+  for (const [key, items] of byContent.entries()) {
+    if (items.length > 1) {
+      groups.push({ reason: 'content', key, items });
+      items.forEach((it) => {
+        if (it.id) duplicateIds.add(it.id);
+      });
+    }
+  }
+
+  return { duplicateIds, groups };
+}
+
+function escapeYamlDoubleQuoted(val: string): string {
+  return String(val ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/\r?\n/g, '\\n');
+}
+
+export function serializeSnippetsToEspansoYaml(
+  snippets: Array<{
+    shortcut: string;
+    content: string;
+    description?: string;
+  }>
+): string {
+  const lines: string[] = ['# Exported from TextForge', 'matches:'];
+  for (const s of snippets || []) {
+    if (!s?.shortcut || !s?.content) continue;
+    lines.push(`  - trigger: "${escapeYamlDoubleQuoted(s.shortcut)}"`);
+    if (s.description) {
+      lines.push(`    label: "${escapeYamlDoubleQuoted(s.description)}"`);
+    }
+    if (s.content.includes('\n')) {
+      lines.push('    replace: |');
+      for (const line of s.content.replace(/\r\n/g, '\n').split('\n')) {
+        lines.push(`      ${line}`);
+      }
+    } else {
+      lines.push(`    replace: "${escapeYamlDoubleQuoted(s.content)}"`);
+    }
+  }
+  return lines.join('\n') + '\n';
+}

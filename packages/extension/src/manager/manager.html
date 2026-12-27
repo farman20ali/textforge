@@ -38,12 +38,14 @@
                     <option value="shortcut">Sort: Shortcut (A–Z)</option>
                     <option value="newest">Sort: Newest</option>
                 </select>
+                <button type="button" id="duplicates-filter-btn" class="btn btn-secondary hidden" title="Show snippets with duplicate content or shortcuts">Duplicates (<span id="duplicates-count">0</span>)</button>
             </div>
             <div class="toolbar-actions">
                 <button type="button" id="new-snippet-btn" class="btn btn-primary">+ New Snippet</button>
                 <button type="button" id="import-btn" class="btn btn-secondary" title="Import JSON, Text Blaze, CSV, or Espanso YAML">📥 Import</button>
                 <button type="button" id="export-btn" class="btn btn-secondary" title="Export snippets as JSON">📤 JSON</button>
                 <button type="button" id="export-csv-btn" class="btn btn-secondary" title="Export snippets as CSV">📄 CSV</button>
+                <button type="button" id="export-yaml-btn" class="btn btn-secondary" title="Export snippets as Espanso YAML">📝 YAML</button>
             </div>
         </div>
 
@@ -92,6 +94,11 @@
                             <span>Imported</span>
                             <span class="count" id="imported-count">0</span>
                         </div>
+                        <div class="folder-item folder-trash" data-folder="trash" tabindex="0">
+                            <span class="folder-icon">🗑️</span>
+                            <span>Trash</span>
+                            <span class="count" id="trash-count">0</span>
+                        </div>
                     </div>
                 </div>
 
@@ -118,6 +125,37 @@
             </aside>
 
             <main class="content-area">
+                <div id="bulk-bar" class="bulk-bar hidden">
+                    <div class="bulk-left">
+                        <span id="bulk-selected-count" class="bulk-count">0 selected</span>
+                        <button type="button" id="bulk-select-all-btn" class="btn btn-small btn-secondary">Select All</button>
+                        <button type="button" id="bulk-clear-btn" class="btn btn-small btn-secondary">Clear</button>
+                    </div>
+                    <div id="bulk-active-actions" class="bulk-actions">
+                        <select id="bulk-folder-select" class="bulk-select" aria-label="Target folder">
+                            <option value="default">No Folder</option>
+                            <option value="work">Work</option>
+                            <option value="personal">Personal</option>
+                            <option value="templates">Templates</option>
+                            <option value="imported">Imported</option>
+                        </select>
+                        <button type="button" id="bulk-move-btn" class="btn btn-small btn-secondary">Move</button>
+                        <input type="text" id="bulk-tag-input" class="bulk-tag-input" placeholder="Add tag..." aria-label="Tag to add" />
+                        <button type="button" id="bulk-tag-btn" class="btn btn-small btn-secondary">+ Tag</button>
+                        <button type="button" id="bulk-fav-btn" class="btn btn-small btn-secondary">★ Favorite</button>
+                        <button type="button" id="bulk-delete-btn" class="btn btn-small btn-danger-outline">Trash</button>
+                    </div>
+                    <div id="bulk-trash-actions" class="bulk-actions hidden">
+                        <button type="button" id="bulk-restore-btn" class="btn btn-small btn-secondary">Restore Selected</button>
+                        <button type="button" id="bulk-perm-delete-btn" class="btn btn-small btn-danger-outline">Delete Forever</button>
+                    </div>
+                </div>
+
+                <div id="trash-banner" class="trash-banner hidden">
+                    <span>Snippets in Trash are excluded from expansion until restored.</span>
+                    <button type="button" id="empty-trash-btn" class="btn btn-small btn-danger-outline">Empty Trash</button>
+                </div>
+
                 <div class="snippet-grid" id="snippet-grid"></div>
 
                 <div class="empty-state hidden" id="empty-state">
@@ -195,6 +233,11 @@
                             <button type="button" class="ph-btn" data-ph="{{uuid}}" title="Insert UUID">UUID</button>
                             <button type="button" class="ph-btn" data-ph="{{cursor}}" title="Final cursor position">Cursor</button>
                             <button type="button" class="ph-btn" data-ph="{{page:title}}" title="Active page title">Page Title</button>
+                            <button type="button" class="ph-btn" data-ph="{{clipboard}}" title="Insert clipboard text">Clipboard</button>
+                            <button type="button" class="ph-btn" data-ph="{{selection}}" title="Insert selected text">Selection</button>
+                            <button type="button" class="ph-btn" data-ph="{{form:name|label=Name}}" title="Interactive form field">Form</button>
+                            <button type="button" class="ph-btn" data-ph="{{if: true}}Yes{{else}}No{{endif}}" title="Conditional block">If/Else</button>
+                            <button type="button" class="ph-btn" data-ph="{{calc: 1 + 2}}" title="Safe math calculation">Calc</button>
                             <button type="button" class="ph-btn ph-var" title="Insert or manage variables">Variables</button>
                             <button type="button" class="ph-btn ph-config" title="Insert config path">Config</button>
                             <button type="button" class="ph-btn ph-guide-toggle" title="Show placeholder guide">?</button>
@@ -206,7 +249,10 @@
                                 <li><code>{{date}}</code> / <code>{{date:+7d}}</code> / <code>{{date:-2w:DD/MM/YYYY}}</code></li>
                                 <li><code>{{time}}</code> / <code>{{time:HH:mm:ss}}</code> / <code>{{datetime}}</code></li>
                                 <li><code>{{uuid}}</code> Random UUID · <code>{{cursor}}</code> Final caret position</li>
+                                <li><code>{{clipboard}}</code> Clipboard text · <code>{{selection}}</code> Selected text</li>
                                 <li><code>{{page:title}}</code> · <code>{{page:url}}</code> Current tab info</li>
+                                <li><code>{{form:field|type=text|label=Label}}</code> · <code>select</code>, <code>textarea</code>, <code>checkbox</code>, <code>date</code></li>
+                                <li><code>{{if: qty > 1}}...{{else}}...{{endif}}</code> · <code>{{repeat: 3}}#{{index1}} {{endrepeat}}</code> · <code>{{calc: price * qty}}</code></li>
                                 <li><code>{{uppercase:text}}</code> · <code>{{lowercase:text}}</code> · <code>{{capitalize:text}}</code></li>
                                 <li><code>{{random:opt1,opt2,opt3}}</code> · <code>{{snippet:shortcut}}</code> Nested snippet</li>
                                 <li><code>{{var:Name|Default}}</code> Variable · <code>{{config:path}}</code> Config value</li>

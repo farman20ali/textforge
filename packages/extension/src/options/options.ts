@@ -4,6 +4,10 @@
  */
 
 import { SitePermissionsModule, STARTER_SITES } from '../modules/permissions/SitePermissionsModule';
+import {
+  hasClipboardPermission,
+  requestClipboardPermission,
+} from '../modules/placeholders/ClipboardHelper';
 
 const DEFAULT_EXTENSION_CONFIG = {
   modules: {
@@ -42,7 +46,11 @@ class OptionsManager {
     await this.loadConfig();
     this.setupEventListeners();
     this.populateSettings();
-    await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+    await Promise.all([
+      this.refreshGrantedSites(),
+      this.refreshPrivacySummary(),
+      this.refreshClipboardPermission(),
+    ]);
   }
 
   private async loadConfig() {
@@ -73,6 +81,9 @@ class OptionsManager {
     document
       .getElementById('add-site-btn')
       ?.addEventListener('click', this.grantCustomSite.bind(this));
+    document
+      .getElementById('toggle-clipboard-perm')
+      ?.addEventListener('click', this.toggleClipboardPermission.bind(this));
 
     document.querySelectorAll('input[type="checkbox"]').forEach((checkbox) => {
       checkbox.addEventListener('change', this.handleCheckboxChange.bind(this));
@@ -84,7 +95,7 @@ class OptionsManager {
     if (!grid) return;
 
     const grantedSet = new Set(grantedOrigins);
-    grid.innerHTML = '';
+    grid.replaceChildren();
 
     STARTER_SITES.forEach((site) => {
       const label = document.createElement('label');
@@ -110,7 +121,11 @@ class OptionsManager {
           await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
           this.showStatus(`Revoked ${site.label}`, 'info');
         }
-        await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+        await Promise.all([
+      this.refreshGrantedSites(),
+      this.refreshPrivacySummary(),
+      this.refreshClipboardPermission(),
+    ]);
       });
 
       const text = document.createElement('span');
@@ -127,7 +142,7 @@ class OptionsManager {
     this.renderStarterSites(origins);
     if (!container) return;
 
-    container.innerHTML = '';
+    container.replaceChildren();
 
     if (origins.length === 0) {
       const empty = document.createElement('div');
@@ -153,7 +168,11 @@ class OptionsManager {
       btn.addEventListener('click', async () => {
         await this.sitePermissions.removeOrigins([origin]);
         await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
-        await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+        await Promise.all([
+      this.refreshGrantedSites(),
+      this.refreshPrivacySummary(),
+      this.refreshClipboardPermission(),
+    ]);
         this.showStatus(`Revoked permission for ${origin}`, 'info');
       });
 
@@ -167,7 +186,11 @@ class OptionsManager {
     const granted = await this.sitePermissions.requestOrigins(origins);
     if (granted) {
       await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins } });
-      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      await Promise.all([
+      this.refreshGrantedSites(),
+      this.refreshPrivacySummary(),
+      this.refreshClipboardPermission(),
+    ]);
       this.showStatus('Starter sites enabled!', 'success');
     } else {
       this.showStatus('Site permission request was cancelled', 'info');
@@ -179,7 +202,11 @@ class OptionsManager {
     const granted = await this.sitePermissions.requestOrigins(origins);
     if (granted) {
       await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins } });
-      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      await Promise.all([
+      this.refreshGrantedSites(),
+      this.refreshPrivacySummary(),
+      this.refreshClipboardPermission(),
+    ]);
       this.showStatus('Enabled on all HTTP/HTTPS websites', 'success');
     } else {
       this.showStatus('All-sites permission request was cancelled', 'info');
@@ -194,7 +221,11 @@ class OptionsManager {
     }
     await this.sitePermissions.removeOrigins(origins);
     await chrome.runtime.sendMessage({ type: 'SYNC_SITE_PERMISSIONS', payload: { origins: [] } });
-    await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+    await Promise.all([
+      this.refreshGrantedSites(),
+      this.refreshPrivacySummary(),
+      this.refreshClipboardPermission(),
+    ]);
     this.showStatus('Revoked all website permissions', 'success');
   }
 
@@ -214,11 +245,47 @@ class OptionsManager {
         type: 'SYNC_SITE_PERMISSIONS',
         payload: { origins: [origin] },
       });
-      await Promise.all([this.refreshGrantedSites(), this.refreshPrivacySummary()]);
+      await Promise.all([
+      this.refreshGrantedSites(),
+      this.refreshPrivacySummary(),
+      this.refreshClipboardPermission(),
+    ]);
       this.showStatus(`Enabled on ${origin}`, 'success');
     } else {
       this.showStatus('Permission request was cancelled', 'info');
     }
+  }
+
+  private async refreshClipboardPermission() {
+    const btn = document.getElementById('toggle-clipboard-perm') as HTMLButtonElement | null;
+    const status = document.getElementById('clipboard-perm-status');
+    if (!btn || !status) return;
+    const granted = await hasClipboardPermission();
+    btn.textContent = granted
+      ? 'Revoke Clipboard Access ({{clipboard}})'
+      : 'Grant Clipboard Access ({{clipboard}})';
+    status.textContent = granted
+      ? 'Granted — {{clipboard}} can read copied text locally'
+      : 'Not granted — optional permission requested only for {{clipboard}}';
+  }
+
+  private async toggleClipboardPermission() {
+    const granted = await hasClipboardPermission();
+    if (granted) {
+      try {
+        await chrome.permissions.remove({ permissions: ['clipboardRead'] });
+        this.showStatus('Revoked clipboard permission', 'info');
+      } catch {
+        this.showStatus('Could not revoke clipboard permission', 'error');
+      }
+    } else {
+      const ok = await requestClipboardPermission();
+      this.showStatus(
+        ok ? 'Clipboard access granted for {{clipboard}}' : 'Clipboard permission request cancelled',
+        ok ? 'success' : 'info'
+      );
+    }
+    await this.refreshClipboardPermission();
   }
 
   private async refreshPrivacySummary() {

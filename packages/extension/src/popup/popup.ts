@@ -5,6 +5,10 @@
  */
 
 import { SitePermissionsModule } from '../modules/permissions/SitePermissionsModule';
+import { searchSnippets } from '../modules/search/FuzzySearch';
+import { hasFormFields } from '../modules/placeholders/FormSchema';
+import { hasClipboardPlaceholder } from '../modules/placeholders/PlaceholderResolver';
+import { readClipboardTextSafe } from '../modules/placeholders/ClipboardHelper';
 
 class PopupManager {
   private snippets: any[] = [];
@@ -230,16 +234,7 @@ class PopupManager {
     const container = document.getElementById('snippetsList');
     if (!container) return;
 
-    const filteredSnippets = this.snippets.filter((snippet) => {
-      const shortcut = String(snippet.shortcut || '').toLowerCase();
-      const content = String(snippet.content || '').toLowerCase();
-      const tags = Array.isArray(snippet.tags) ? snippet.tags : [];
-      return (
-        shortcut.includes(searchTerm) ||
-        content.includes(searchTerm) ||
-        tags.some((tag: string) => String(tag).toLowerCase().includes(searchTerm))
-      );
-    });
+    const filteredSnippets = searchSnippets(this.snippets, searchTerm);
 
     if (filteredSnippets.length === 0) {
       this.visibleSnippets = [];
@@ -278,10 +273,14 @@ class PopupManager {
         const id = el.getAttribute('data-id');
         const sn = this.visibleSnippets.find((s) => s.id === id);
         if (!sn) return;
+        const clipboard = hasClipboardPlaceholder(sn.content)
+          ? await readClipboardTextSafe()
+          : '';
         const resolved = await this.sendMessage({
           type: 'RESOLVE_CONTENT',
           payload: {
             content: sn.content,
+            clipboard,
             page: { title: this.activeTabInfo.title, url: this.activeTabInfo.url },
           },
         });
@@ -320,19 +319,31 @@ class PopupManager {
         el.textContent = '…';
 
         try {
+          const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+          if (!activeTab?.id) return;
+
+          if (hasFormFields(sn.content)) {
+            const dispatched = await this.sendInsertSnippetWithActiveTabFallback(activeTab.id, sn);
+            if (dispatched) {
+              window.close();
+              return;
+            }
+          }
+
+          const clipboard = hasClipboardPlaceholder(sn.content)
+            ? await readClipboardTextSafe()
+            : '';
           const resolved = await this.sendMessage({
             type: 'RESOLVE_CONTENT',
             payload: {
               content: sn.content,
+              clipboard,
               page: { title: this.activeTabInfo.title, url: this.activeTabInfo.url },
             },
           });
           if (!resolved?.success) return;
 
           const text = resolved.data.text;
-          const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-          if (!activeTab?.id) return;
-
           const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, text);
 
           if (ok) {
@@ -374,6 +385,34 @@ class PopupManager {
         await this.openManager({ edit: id });
       });
     });
+  }
+
+  private async sendInsertSnippetWithActiveTabFallback(tabId: number, snippet: any): Promise<boolean> {
+    const attempt = () =>
+      new Promise<boolean>((resolve) => {
+        try {
+          chrome.tabs.sendMessage(
+            tabId,
+            { type: 'INSERT_SNIPPET', payload: { snippet } },
+            () => {
+              if (chrome.runtime.lastError) return resolve(false);
+              resolve(true);
+            }
+          );
+        } catch {
+          resolve(false);
+        }
+      });
+
+    if (await attempt()) return true;
+
+    try {
+      await chrome.scripting.insertCSS({ target: { tabId, allFrames: true }, files: ['content.css'] });
+      await chrome.scripting.executeScript({ target: { tabId, allFrames: true }, files: ['content.js'] });
+      return await attempt();
+    } catch {
+      return false;
+    }
   }
 
   private async sendDirectInsertWithActiveTabFallback(tabId: number, text: string): Promise<boolean> {
@@ -494,24 +533,34 @@ class PopupManager {
     if (!snippet || this.isInserting) return;
     this.isInserting = true;
     try {
+      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      if (!activeTab?.id) return;
+
+      if (hasFormFields(snippet.content)) {
+        const dispatched = await this.sendInsertSnippetWithActiveTabFallback(activeTab.id, snippet);
+        if (dispatched) window.close();
+        return;
+      }
+
+      const clipboard = hasClipboardPlaceholder(snippet.content)
+        ? await readClipboardTextSafe()
+        : '';
       const resolved = await this.sendMessage({
         type: 'RESOLVE_CONTENT',
         payload: {
           content: snippet.content,
+          clipboard,
           page: { title: this.activeTabInfo.title, url: this.activeTabInfo.url },
         },
       });
       if (!resolved?.success) return;
 
-      const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (activeTab?.id) {
-        const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, resolved.data.text);
-        if (ok) {
-          if (snippet.id) {
-            await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
-          }
-          window.close();
+      const ok = await this.sendDirectInsertWithActiveTabFallback(activeTab.id, resolved.data.text);
+      if (ok) {
+        if (snippet.id) {
+          await this.sendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
         }
+        window.close();
       }
     } finally {
       this.isInserting = false;

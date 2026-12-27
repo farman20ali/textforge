@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TextForge Compatibility &amp; Accessibility Test Fixtures</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 860px; margin: 24px auto; padding: 0 16px; color: #0f172a; }
+    .fixture { border: 1px solid #cbd5e1; border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+    label { display: block; font-weight: 600; margin-bottom: 6px; }
+    input, textarea, .editor { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 6px; font-size: 14px; }
+    .editor { min-height: 70px; background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <h1>TextForge Compatibility Fixtures (Top-10 Targets)</h1>
+  <p>Grant site permission from the TextForge popup, then test shortcuts, Command Palette (<code>Ctrl+Shift+F</code>), interactive forms, and sensitive-field blocks below.</p>
+
+  <div class="fixture">
+    <label for="plain-input">1. Plain Input</label>
+    <input id="plain-input" type="text" placeholder="Type shortcut + trigger key..." />
+  </div>
+
+  <div class="fixture">
+    <label for="plain-textarea">2. Plain Textarea (GitHub / Multi-line)</label>
+    <textarea id="plain-textarea" rows="3" placeholder="Try multi-line or {{form:...}} snippets..."></textarea>
+  </div>
+
+  <div class="fixture">
+    <label for="ce-gmail">3. Standard contentEditable (Gmail-style)</label>
+    <div id="ce-gmail" class="editor" contenteditable="true" role="textbox" aria-label="Gmail compose fixture"></div>
+  </div>
+
+  <div class="fixture">
+    <label for="ce-lexical">4. Lexical Editor Fixture (WhatsApp Web-style)</label>
+    <div id="ce-lexical" class="editor" contenteditable="true" role="textbox" data-lexical-editor="true" aria-label="WhatsApp Lexical fixture"></div>
+  </div>
+
+  <div class="fixture">
+    <label for="ce-prosemirror">5. ProseMirror Editor Fixture (Jira / LinkedIn-style)</label>
+    <div id="ce-prosemirror" class="editor ProseMirror" contenteditable="true" role="textbox" aria-label="ProseMirror fixture"></div>
+  </div>
+
+  <div class="fixture">
+    <label for="ce-quill">6. Quill Editor Fixture (Slack-style)</label>
+    <div id="ce-quill" class="editor ql-editor" contenteditable="true" role="textbox" aria-label="Slack Quill fixture"></div>
+  </div>
+
+  <div class="fixture">
+    <label for="rtl-input">7. RTL Field (Urdu / Arabic)</label>
+    <input id="rtl-input" type="text" dir="rtl" placeholder="اكتب هنا..." />
+  </div>
+
+  <div class="fixture">
+    <label for="pw-input">8. Sensitive Password Field (MUST NOT expand)</label>
+    <input id="pw-input" type="password" autocomplete="current-password" />
+  </div>
+
+  <div class="fixture">
+    <label for="otp-input">9. Sensitive OTP Field (MUST NOT expand)</label>
+    <input id="otp-input" type="text" autocomplete="one-time-code" />
+  </div>
+</body>
+</html>

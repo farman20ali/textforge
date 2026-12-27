@@ -3,11 +3,28 @@
  * Handles automatic text expansion, 1-key Ctrl+Z undo, Command Palette, and direct insertion.
  */
 
-import { TextExpansionEngine, TriggerMode } from './modules/expansion/TextExpansionEngine';
-import { insertMultilineTextAtRange } from './modules/expansion/contentEditableHelper';
+import {
+  PendingSnippetMatch,
+  TextExpansionEngine,
+  TriggerMode,
+} from './modules/expansion/TextExpansionEngine';
+import {
+  detectSiteAdapter,
+  insertTextInContentEditableWithAdapter,
+} from './modules/expansion/SiteAdapters';
 import { StorageModule } from './modules/storage/StorageModule';
 import { VariablesModule } from './modules/variables/VariablesModule';
 import { CommandPalette } from './modules/palette/CommandPalette';
+import { FormModal } from './modules/palette/FormModal';
+import { extractFormFields, hasFormFields } from './modules/placeholders/FormSchema';
+import {
+  getRememberedFormValues,
+  saveRememberedFormValues,
+} from './modules/placeholders/FormMemory';
+import {
+  hasClipboardPlaceholder,
+} from './modules/placeholders/PlaceholderResolver';
+import { readClipboardTextSafe } from './modules/placeholders/ClipboardHelper';
 
 const SENSITIVE_AUTOCOMPLETE = new Set([
   'current-password',
@@ -30,6 +47,7 @@ class TextExpansionModular {
   private storage = new StorageModule();
   private variables = new VariablesModule();
   private palette = new CommandPalette();
+  private formModal = new FormModal();
   private config: any = null;
   private extensionContextValid = true;
   private destroyed = false;
@@ -99,35 +117,9 @@ class TextExpansionModular {
           } else if (msg.type === 'INSERT_SNIPPET') {
             const sn = msg.payload?.snippet;
             if (sn?.content && this.isRuntimeAvailable()) {
-              try {
-                chrome.runtime.sendMessage(
-                  {
-                    type: 'RESOLVE_CONTENT',
-                    payload: {
-                      content: sn.content,
-                      page: { title: document.title, url: location.href },
-                    },
-                  },
-                  (resp) => {
-                    if (chrome.runtime.lastError) {
-                      if (this.isContextInvalidatedError(chrome.runtime.lastError)) {
-                        this.handleContextInvalidated();
-                      }
-                      return;
-                    }
-                    if (resp?.success) {
-                      const ok = this.insertResolvedText(resp.data.text);
-                      if (ok && sn.id) {
-                        void this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: sn.id });
-                      }
-                    }
-                  }
-                );
-              } catch (err) {
-                if (this.isContextInvalidatedError(err)) {
-                  this.handleContextInvalidated();
-                }
-              }
+              const activeTarget = this.resolveDeepActiveElement();
+              const captured = this.captureSelectionState(activeTarget);
+              void this.resolveAndInsertSnippet(sn, activeTarget, captured);
             }
           } else if (msg.type === 'OPEN_PALETTE') {
             void this.openCommandPalette();
@@ -148,6 +140,7 @@ class TextExpansionModular {
   private async openCommandPalette() {
     if (this.destroyed || !this.isRuntimeAvailable()) return;
     const previousTarget = this.resolveDeepActiveElement();
+    const captured = this.captureSelectionState(previousTarget);
     if (this.cachedSnippets.length === 0) {
       try {
         this.cachedSnippets = await this.storage.getSnippets();
@@ -163,45 +156,125 @@ class TextExpansionModular {
     this.palette.open(
       this.cachedSnippets,
       (snippet) => {
-        previousTarget?.focus();
-        if (!this.isRuntimeAvailable()) {
-          this.handleContextInvalidated();
-          return;
-        }
-        try {
-          chrome.runtime.sendMessage(
-            {
-              type: 'RESOLVE_CONTENT',
-              payload: {
-                content: snippet.content,
-                page: { title: document.title, url: location.href },
-              },
-            },
-            (resp) => {
-              if (chrome.runtime.lastError) {
-                if (this.isContextInvalidatedError(chrome.runtime.lastError)) {
-                  this.handleContextInvalidated();
-                }
-                return;
-              }
-              if (resp?.success) {
-                const ok = this.insertResolvedText(resp.data.text, previousTarget);
-                if (ok && snippet.id) {
-                  void this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
-                }
-              }
-            }
-          );
-        } catch (err) {
-          if (this.isContextInvalidatedError(err)) {
-            this.handleContextInvalidated();
-          }
-        }
+        void this.resolveAndInsertSnippet(snippet, previousTarget, captured);
       },
       () => {
         previousTarget?.focus();
       }
     );
+  }
+
+  private captureSelectionState(target: HTMLElement | null): {
+    selectionText: string;
+    start?: number;
+    end?: number;
+    range?: Range;
+  } {
+    if (target && typeof (target as any).value === 'string') {
+      const el = target as HTMLInputElement | HTMLTextAreaElement;
+      const start = el.selectionStart ?? el.value.length;
+      const end = el.selectionEnd ?? el.value.length;
+      return {
+        selectionText: el.value.slice(start, end),
+        start,
+        end,
+      };
+    }
+    const sel = document.getSelection();
+    const range = sel && sel.rangeCount > 0 ? sel.getRangeAt(0).cloneRange() : undefined;
+    return {
+      selectionText: sel ? sel.toString() : '',
+      range,
+    };
+  }
+
+  private async resolveAndInsertSnippet(
+    snippet: any,
+    target: HTMLElement | null,
+    captured: { selectionText: string; start?: number; end?: number; range?: Range }
+  ) {
+    if (!snippet?.content || !this.isRuntimeAvailable()) return;
+
+    const clipboard = hasClipboardPlaceholder(snippet.content)
+      ? await readClipboardTextSafe()
+      : '';
+
+    const runResolveAndInsert = async (formValues?: Record<string, string>) => {
+      target?.focus();
+      if (captured.range) {
+        try {
+          const sel = document.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(captured.range);
+        } catch {}
+      } else if (
+        target &&
+        typeof (target as any).value === 'string' &&
+        typeof captured.start === 'number' &&
+        typeof captured.end === 'number'
+      ) {
+        try {
+          (target as HTMLInputElement | HTMLTextAreaElement).setSelectionRange(
+            captured.start,
+            captured.end
+          );
+        } catch {}
+      }
+
+      try {
+        chrome.runtime.sendMessage(
+          {
+            type: 'RESOLVE_CONTENT',
+            payload: {
+              content: snippet.content,
+              clipboard,
+              selection: captured.selectionText,
+              formValues,
+              page: { title: document.title, url: location.href },
+            },
+          },
+          (resp) => {
+            if (chrome.runtime.lastError) {
+              if (this.isContextInvalidatedError(chrome.runtime.lastError)) {
+                this.handleContextInvalidated();
+              }
+              return;
+            }
+            if (resp?.success) {
+              const ok = this.insertResolvedText(resp.data.text, target, resp.data.cursorIndex);
+              if (ok && snippet.id) {
+                void this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: snippet.id });
+              }
+            }
+          }
+        );
+      } catch (err) {
+        if (this.isContextInvalidatedError(err)) {
+          this.handleContextInvalidated();
+        }
+      }
+    };
+
+    const fields = extractFormFields(snippet.content);
+    if (fields.length > 0) {
+      const memKey = snippet.id || snippet.shortcut;
+      const remembered = await getRememberedFormValues(memKey);
+      this.formModal.open({
+        shortcut: snippet.shortcut || 'snippet',
+        fields,
+        rememberedValues: remembered,
+        onSubmit: (values) => {
+          void saveRememberedFormValues(memKey, values);
+          void runResolveAndInsert(values);
+        },
+        onCancel: () => {
+          target?.focus();
+        },
+      });
+      return;
+    }
+
+    await runResolveAndInsert();
   }
 
   private async init() {
@@ -342,41 +415,66 @@ class TextExpansionModular {
         return;
       }
 
-      let match: any = null;
+      if (this.formModal.isOpen()) return;
+
+      let pending: PendingSnippetMatch | null = null;
       try {
-        match = this.engine.processKeyEvent(e, target);
+        pending = this.engine.peekKeyMatch(e, target);
       } catch {
         return;
       }
 
-      if (match) {
-        if (e.key === 'Tab' || e.key === 'Enter') {
-          try {
-            e.preventDefault();
+      if (pending) {
+        try {
+          e.preventDefault();
+          if (e.key === 'Tab' || e.key === 'Enter') {
             e.stopPropagation();
-          } catch {}
+          }
+        } catch {}
+
+        const content = pending.snippet.content || '';
+        const selectionText = this.captureSelectionState(target).selectionText;
+        const page = { title: document.title, url: location.href };
+
+        if (hasFormFields(content) || hasClipboardPlaceholder(content)) {
+          void this.handleAsyncPendingMatch(target, pending, selectionText, page);
+          return;
         }
-        this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: match.id });
-        this.showFeedback(match.shortcut);
+
+        if (this.engine.expandMatch(target, pending, { selection: selectionText, page })) {
+          this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: pending.snippet.id });
+          this.showFeedback(pending.snippet.shortcut);
+        }
       }
     };
 
     this.inputListener = (e: Event) => {
       if (!this.extensionContextValid || !e.isTrusted || this.isComposing) return;
-      if (this.triggerMode !== 'immediate') return;
+      if (this.triggerMode !== 'immediate' || this.formModal.isOpen()) return;
       const target = this.resolveEventTarget(e);
       if (!target || !this.isTextField(target) || this.isSensitiveField(target)) return;
 
-      let match: any = null;
+      let pending: PendingSnippetMatch | null = null;
       try {
-        match = this.engine.processInputEvent(e, target);
+        pending = this.engine.peekInputMatch(e, target);
       } catch {
         return;
       }
 
-      if (match) {
-        this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: match.id });
-        this.showFeedback(match.shortcut);
+      if (pending) {
+        const content = pending.snippet.content || '';
+        const selectionText = this.captureSelectionState(target).selectionText;
+        const page = { title: document.title, url: location.href };
+
+        if (hasFormFields(content) || hasClipboardPlaceholder(content)) {
+          void this.handleAsyncPendingMatch(target, pending, selectionText, page);
+          return;
+        }
+
+        if (this.engine.expandMatch(target, pending, { selection: selectionText, page })) {
+          this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: pending.snippet.id });
+          this.showFeedback(pending.snippet.shortcut);
+        }
       }
     };
 
@@ -400,7 +498,64 @@ class TextExpansionModular {
     return active;
   }
 
-  private insertResolvedText(text: string, targetOverride?: HTMLElement | null): boolean {
+  private async handleAsyncPendingMatch(
+    target: HTMLElement,
+    pending: PendingSnippetMatch,
+    selectionText: string,
+    page: { title: string; url: string }
+  ) {
+    const content = pending.snippet.content || '';
+    const clipboard = hasClipboardPlaceholder(content) ? await readClipboardTextSafe() : '';
+    const fields = extractFormFields(content);
+
+    const finalize = (formValues?: Record<string, string>) => {
+      target.focus();
+      if (pending.caretRange) {
+        try {
+          const sel = document.getSelection();
+          sel?.removeAllRanges();
+          sel?.addRange(pending.caretRange);
+        } catch {}
+      }
+      if (
+        this.engine.expandMatch(target, pending, {
+          clipboard,
+          selection: selectionText,
+          formValues,
+          page,
+        })
+      ) {
+        this.safeSendMessage({ type: 'UPDATE_USAGE', snippetId: pending.snippet.id });
+        this.showFeedback(pending.snippet.shortcut);
+      }
+    };
+
+    if (fields.length > 0) {
+      const memKey = pending.snippet.id || pending.snippet.shortcut;
+      const remembered = await getRememberedFormValues(memKey);
+      this.formModal.open({
+        shortcut: pending.snippet.shortcut,
+        fields,
+        rememberedValues: remembered,
+        onSubmit: (values) => {
+          void saveRememberedFormValues(memKey, values);
+          finalize(values);
+        },
+        onCancel: () => {
+          target.focus();
+        },
+      });
+      return;
+    }
+
+    finalize();
+  }
+
+  private insertResolvedText(
+    text: string,
+    targetOverride?: HTMLElement | null,
+    cursorIndex?: number
+  ): boolean {
     if (!text) return false;
     const active = targetOverride || this.resolveDeepActiveElement();
     if (!active || !this.isTextField(active) || this.isSensitiveField(active)) return false;
@@ -409,8 +564,8 @@ class TextExpansionModular {
       const selection = document.getSelection();
       if (!selection || selection.rangeCount === 0) return false;
       const range = selection.getRangeAt(0);
-      insertMultilineTextAtRange(selection, range, text);
-      active.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      const adapter = detectSiteAdapter(location.hostname, active);
+      insertTextInContentEditableWithAdapter(active, range, 0, text, adapter, cursorIndex);
     } else {
       const el = active as HTMLInputElement | HTMLTextAreaElement;
       const start = el.selectionStart ?? el.value.length;
@@ -418,7 +573,10 @@ class TextExpansionModular {
       const before = el.value.slice(0, start);
       const after = el.value.slice(end);
       el.value = before + text + after;
-      const pos = before.length + text.length;
+      const pos =
+        typeof cursorIndex === 'number'
+          ? before.length + cursorIndex
+          : before.length + text.length;
       el.setSelectionRange(pos, pos);
       el.dispatchEvent(new Event('input', { bubbles: true }));
     }
@@ -501,6 +659,9 @@ class TextExpansionModular {
     this.removeDomListeners();
     try {
       this.palette.close(false);
+    } catch {}
+    try {
+      this.formModal.close(false);
     } catch {}
     try {
       if (this.messageListener && this.isRuntimeAvailable() && chrome?.runtime?.onMessage) {

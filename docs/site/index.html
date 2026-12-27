@@ -22,10 +22,12 @@
         <span>TextForge <span class="brand-sub">by alienhub</span></span>
       </a>
       <div class="nav-links">
-        <a href="index.html">Home</a>
+        <a class="active" href="index.html">Home</a>
+        <a href="guide.html">Usage &amp; Docs</a>
         <a href="privacy.html">Privacy Policy</a>
         <a href="security.html">Security &amp; Verification</a>
         <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a>
+        <a href="https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/" target="_blank" rel="noopener noreferrer">Firefox Add-ons</a>
         <a href="https://github.com/farman20ali/textforge">GitHub</a>
       </div>
     </nav>
@@ -51,11 +53,12 @@
         </div>
       </div>
       <p class="lead">
-        Create unlimited snippets with dynamic dates, variables, and cursor placement. Expand with Space, Tab, Enter, Ctrl+Space, Immediate mode, or Quick Palette (<code>Ctrl+Shift+F</code>) — everything stays locally in your browser with per-site permissions you control.
+        Create unlimited snippets with dynamic dates, interactive forms, safe <code>if/else</code> &amp; math formulas, clipboard/selection tokens, and cursor placement. Expand with Space, Tab, Enter, Ctrl+Space, Immediate mode, or Quick Palette (<code>Ctrl+Shift+F</code>) — everything stays locally in your browser with per-site permissions you control.
       </p>
       <div class="cta-row">
         <a class="btn btn-store" href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Install from Chrome Web Store</a>
-        <a class="btn btn-secondary" href="https://github.com/farman20ali/textforge/releases">GitHub Releases (.zip)</a>
+        <a class="btn btn-store" href="https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/" target="_blank" rel="noopener noreferrer">Install on Firefox Add-ons</a>
+        <a class="btn btn-secondary" href="guide.html">Usage &amp; Learning Portal</a>
         <a class="btn btn-secondary" href="security.html">Verify Build &amp; Checksums</a>
         <a class="btn btn-secondary" href="https://github.com/farman20ali/textforge">Inspect Source Code</a>
       </div>
@@ -77,10 +80,10 @@
         <h2>Built by alienhub for Speed &amp; Privacy</h2>
         <p>Every piece of TextForge connects cleanly from the Chrome Web Store package back to this auditable open-source repository.</p>
         <ul class="showcase-list">
-          <li><strong>Quick Palette &amp; Omnibox:</strong> Search with <code>Ctrl+Shift+F</code> or type <code>tf &lt;query&gt;</code> in Chrome's address bar.</li>
-          <li><strong>1-Key Undo &amp; Rich Editors:</strong> Press <code>Ctrl+Z</code> to revert an expansion; works in plain inputs and multi-line rich editors.</li>
-          <li><strong>Case Modes:</strong> Choose Ignore Case (default), Propagate Case, or Strict Case matching in Settings.</li>
-          <li><strong>Import &amp; Export:</strong> Move snippets via JSON, CSV, or Espanso YAML anytime.</li>
+          <li><strong>Quick Palette &amp; Omnibox:</strong> Search with <code>Ctrl+Shift+F</code> or type <code>tf &lt;query&gt;</code> in the address bar.</li>
+          <li><strong>Interactive Forms &amp; Logic:</strong> Prompt for text, dropdowns, dates, checkboxes (<code>{{form:...}}</code>), plus <code>if/else</code>, <code>repeat</code>, and safe math (<code>round</code>, <code>floor</code>, <code>ceil</code>).</li>
+          <li><strong>1-Key Undo &amp; Top-10 Editors:</strong> Press <code>Ctrl+Z</code> to revert; tuned adapters for Gmail, Outlook, Slack, LinkedIn, WhatsApp, Notion, Jira &amp; GitHub.</li>
+          <li><strong>Import, Export &amp; Trash:</strong> Fuzzy search, bulk edit, soft-delete Trash/Restore, and JSON, Text Blaze, CSV, or Espanso YAML import/export.</li>
         </ul>
       </div>
     </section>
@@ -108,16 +111,17 @@
         </thead>
         <tbody>
           <tr><td>Unlimited local snippets &amp; variables</td><td>Free forever</td></tr>
-          <tr><td>Dynamic placeholders (<code>{{date}}</code>, <code>{{time}}</code>, <code>{{uuid}}</code>, <code>{{cursor}}</code>, <code>{{page:title}}</code>)</td><td>Free forever</td></tr>
+          <tr><td>Dynamic placeholders (<code>{{date}}</code>, <code>{{time}}</code>, <code>{{uuid}}</code>, <code>{{cursor}}</code>, <code>{{page:title}}</code>, <code>{{clipboard}}</code>, <code>{{selection}}</code>)</td><td>Free forever</td></tr>
+          <tr><td>Interactive popup forms (<code>{{form:...}}</code>), <code>if/else</code> rules, <code>repeat</code> loops &amp; safe math</td><td>Free forever</td></tr>
           <tr><td>Per-site permissions &amp; domain allow/block lists</td><td>Free forever</td></tr>
-          <tr><td>JSON, CSV &amp; YAML import/export with local backup reminders</td><td>Free forever</td></tr>
+          <tr><td>Fuzzy search, bulk edit, Trash/Restore &amp; JSON/CSV/YAML import/export</td><td>Free forever</td></tr>
         </tbody>
       </table>
     </section>
   </main>
 
   <footer>
-    TextForge by alienhub · Licensed under Apache-2.0 · <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/farman20ali/textforge/issues">Support</a>
+    TextForge by alienhub · Licensed under Apache-2.0 · <a href="https://chromewebstore.google.com/detail/textforge-text-expansion/ojajgfhbjflihoecfogeheppmndaimmm" target="_blank" rel="noopener noreferrer">Chrome Web Store</a> · <a href="https://addons.mozilla.org/en-US/firefox/addon/textforge-local-text-expander/" target="_blank" rel="noopener noreferrer">Firefox Add-ons</a> · <a href="privacy.html">Privacy Policy</a> · <a href="https://github.com/farman20ali/textforge/issues">Support</a>
   </footer>
 </body>
 </html>

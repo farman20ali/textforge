@@ -128,6 +128,45 @@ class BackgroundService {
         this.notifySnippetsUpdated();
         return { success: true };
       }
+      case 'GET_TRASH': {
+        const data = await this.storage.getTrashedSnippets();
+        return { success: true, data };
+      }
+      case 'RESTORE_SNIPPET': {
+        if (!payload?.id) throw new Error('Missing snippet ID');
+        const restored = await this.storage.restoreSnippet(payload.id);
+        this.notifySnippetsUpdated();
+        return { success: true, data: restored };
+      }
+      case 'PERMANENT_DELETE_SNIPPET': {
+        if (!payload?.id) throw new Error('Missing snippet ID');
+        await this.storage.permanentlyDeleteSnippet(payload.id);
+        this.notifySnippetsUpdated();
+        return { success: true };
+      }
+      case 'EMPTY_TRASH': {
+        const removed = await this.storage.emptyTrash();
+        this.notifySnippetsUpdated();
+        return { success: true, data: { removed } };
+      }
+      case 'BULK_UPDATE_SNIPPETS': {
+        if (!Array.isArray(payload?.ids)) throw new Error('Missing snippet IDs');
+        const count = await this.storage.bulkUpdateSnippets(payload.ids, payload.updates || {});
+        this.notifySnippetsUpdated();
+        return { success: true, data: { updated: count } };
+      }
+      case 'BULK_DELETE_SNIPPETS': {
+        if (!Array.isArray(payload?.ids)) throw new Error('Missing snippet IDs');
+        const count = await this.storage.bulkTrashSnippets(payload.ids);
+        this.notifySnippetsUpdated();
+        return { success: true, data: { deleted: count } };
+      }
+      case 'BULK_RESTORE_SNIPPETS': {
+        if (!Array.isArray(payload?.ids)) throw new Error('Missing snippet IDs');
+        const count = await this.storage.bulkRestoreSnippets(payload.ids);
+        this.notifySnippetsUpdated();
+        return { success: true, data: { restored: count } };
+      }
       case 'UPDATE_SNIPPET': {
         if (!payload?.id) throw new Error('Missing snippet ID');
         try {
@@ -182,8 +221,13 @@ class BackgroundService {
       }
       case 'RESOLVE_CONTENT': {
         if (typeof payload?.content !== 'string') throw new Error('Missing content');
-        const resolvedText = await this.resolveContentText(payload.content, payload.page);
-        return { success: true, data: { text: resolvedText } };
+        const resolved = await this.resolveContent(payload.content, {
+          page: payload.page,
+          clipboard: payload.clipboard,
+          selection: payload.selection,
+          formValues: payload.formValues,
+        });
+        return { success: true, data: resolved };
       }
       case 'GET_VARIABLES': {
         const data = await this.variables.getAll();
@@ -466,10 +510,15 @@ class BackgroundService {
     await chrome.tabs.create({ url });
   }
 
-  private async resolveContentText(
+  private async resolveContent(
     content: string,
-    page?: { title?: string; url?: string }
-  ): Promise<string> {
+    opts?: {
+      page?: { title?: string; url?: string };
+      clipboard?: string;
+      selection?: string;
+      formValues?: Record<string, string>;
+    }
+  ): Promise<{ text: string; cursorIndex?: number }> {
     const [config, vars, snippets] = await Promise.all([
       this.getConfig(),
       this.variables.getAll(),
@@ -477,7 +526,21 @@ class BackgroundService {
     ]);
     this.resolver.setPersistentVariables(vars);
     this.resolver.setSnippets(snippets);
-    const resolved = this.resolver.resolve(String(content || ''), { config, page, snippets });
+    return this.resolver.resolve(String(content || ''), {
+      config,
+      page: opts?.page,
+      clipboard: opts?.clipboard,
+      selection: opts?.selection,
+      formValues: opts?.formValues,
+      snippets,
+    });
+  }
+
+  private async resolveContentText(
+    content: string,
+    page?: { title?: string; url?: string }
+  ): Promise<string> {
+    const resolved = await this.resolveContent(content, { page });
     return resolved.text;
   }
 

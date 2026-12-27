@@ -3,6 +3,7 @@
  */
 
 import type { StoredSnippet } from '@textforge/shared';
+import { searchSnippets } from '../search/FuzzySearch';
 
 const PALETTE_CSS = `
 :host {
@@ -188,7 +189,7 @@ export class CommandPalette {
     document.documentElement.appendChild(this.host);
 
     const renderList = () => {
-      list.innerHTML = '';
+      list.replaceChildren();
       if (this.filtered.length === 0) {
         const empty = document.createElement('div');
         empty.className = 'tf-empty';
@@ -225,16 +226,8 @@ export class CommandPalette {
     };
 
     input.addEventListener('input', () => {
-      const q = input.value.trim().toLowerCase();
-      this.filtered = !q
-        ? [...this.snippets]
-        : this.snippets.filter(
-            (s) =>
-              s.shortcut.toLowerCase().includes(q) ||
-              s.content.toLowerCase().includes(q) ||
-              (s.description || '').toLowerCase().includes(q) ||
-              (s.tags || []).some((t: string) => t.toLowerCase().includes(q))
-          );
+      const q = input.value.trim();
+      this.filtered = searchSnippets(this.snippets, q);
       this.activeIndex = 0;
       renderList();
     });

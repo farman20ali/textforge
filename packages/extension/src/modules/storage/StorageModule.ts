@@ -13,6 +13,14 @@ export interface StoredSnippet extends CreateSnippetInput {
   updatedAt: number;
   usageCount: number;
   lastUsed?: number;
+  deletedAt?: number;
+}
+
+export interface BulkSnippetUpdates {
+  folder?: string;
+  favorite?: boolean;
+  addTags?: string[];
+  removeTags?: string[];
 }
 
 export const SNIPPETS_STORAGE_KEY = 'textforge_snippets';
@@ -41,6 +49,7 @@ export function normalizeSnippetRecord(raw: any, now = Date.now()): StoredSnippe
     updatedAt: typeof raw?.updatedAt === 'number' ? raw.updatedAt : now,
     usageCount: typeof raw?.usageCount === 'number' ? raw.usageCount : 0,
     ...(typeof raw?.lastUsed === 'number' ? { lastUsed: raw.lastUsed } : {}),
+    ...(typeof raw?.deletedAt === 'number' ? { deletedAt: raw.deletedAt } : {}),
   };
 }
 
@@ -75,7 +84,7 @@ export class StorageModule {
     }
   }
 
-  async getSnippets(): Promise<StoredSnippet[]> {
+  private async getAllRawSnippets(): Promise<StoredSnippet[]> {
     await this.migrateIfNeeded();
     const area = safeChromeStorageLocal();
     if (!area) return [];
@@ -84,13 +93,36 @@ export class StorageModule {
     return Array.isArray(list) ? (list as StoredSnippet[]) : [];
   }
 
+  private async saveAllRawSnippets(snippets: StoredSnippet[]): Promise<void> {
+    const area = safeChromeStorageLocal();
+    if (area) {
+      await area.set({
+        [SNIPPETS_STORAGE_KEY]: snippets,
+        [SCHEMA_VERSION_KEY]: CURRENT_SCHEMA_VERSION,
+      });
+    }
+  }
+
+  async getSnippets(): Promise<StoredSnippet[]> {
+    const all = await this.getAllRawSnippets();
+    return all.filter((s) => typeof s.deletedAt !== 'number');
+  }
+
+  async getTrashedSnippets(): Promise<StoredSnippet[]> {
+    const all = await this.getAllRawSnippets();
+    return all
+      .filter((s) => typeof s.deletedAt === 'number')
+      .sort((a, b) => (b.deletedAt || 0) - (a.deletedAt || 0));
+  }
+
   async createSnippet(input: CreateSnippetInput): Promise<StoredSnippet> {
-    const snippets = await this.getSnippets();
+    const all = await this.getAllRawSnippets();
+    const active = all.filter((s) => typeof s.deletedAt !== 'number');
     const normalized = input.shortcut.trim().toLowerCase();
     if (!normalized) {
       throw new Error('Shortcut cannot be empty');
     }
-    if (snippets.some((s) => s.shortcut.toLowerCase() === normalized)) {
+    if (active.some((s) => s.shortcut.toLowerCase() === normalized)) {
       throw new Error('Shortcut already exists');
     }
     const now = Date.now();
@@ -106,14 +138,8 @@ export class StorageModule {
       updatedAt: now,
       usageCount: 0,
     };
-    snippets.push(snippet);
-    const area = safeChromeStorageLocal();
-    if (area) {
-      await area.set({
-        [SNIPPETS_STORAGE_KEY]: snippets,
-        [SCHEMA_VERSION_KEY]: CURRENT_SCHEMA_VERSION,
-      });
-    }
+    all.push(snippet);
+    await this.saveAllRawSnippets(all);
     return snippet;
   }
 
@@ -121,14 +147,21 @@ export class StorageModule {
     id: string,
     updates: Partial<CreateSnippetInput>
   ): Promise<StoredSnippet | null> {
-    const snippets = await this.getSnippets();
-    const snippet = snippets.find((s) => s.id === id);
+    const all = await this.getAllRawSnippets();
+    const snippet = all.find((s) => s.id === id && typeof s.deletedAt !== 'number');
     if (!snippet) return null;
     if (updates.shortcut) {
       const newShortcut = updates.shortcut.trim();
       if (!newShortcut) throw new Error('Shortcut cannot be empty');
       const normalized = newShortcut.toLowerCase();
-      if (snippets.some((s) => s.id !== id && s.shortcut.toLowerCase() === normalized)) {
+      if (
+        all.some(
+          (s) =>
+            s.id !== id &&
+            typeof s.deletedAt !== 'number' &&
+            s.shortcut.toLowerCase() === normalized
+        )
+      ) {
         throw new Error('Shortcut already exists');
       }
       snippet.shortcut = newShortcut;
@@ -139,27 +172,138 @@ export class StorageModule {
     if (typeof updates.folder === 'string') snippet.folder = updates.folder || 'default';
     if (typeof updates.favorite === 'boolean') snippet.favorite = updates.favorite;
     snippet.updatedAt = Date.now();
-    const area = safeChromeStorageLocal();
-    if (area) await area.set({ [SNIPPETS_STORAGE_KEY]: snippets });
+    await this.saveAllRawSnippets(all);
     return snippet;
   }
 
   async incrementUsage(id: string): Promise<void> {
-    const snippets = await this.getSnippets();
-    const snippet = snippets.find((s) => s.id === id);
+    const all = await this.getAllRawSnippets();
+    const snippet = all.find((s) => s.id === id && typeof s.deletedAt !== 'number');
     if (snippet) {
       snippet.usageCount += 1;
       snippet.lastUsed = Date.now();
       snippet.updatedAt = Date.now();
-      const area = safeChromeStorageLocal();
-      if (area) await area.set({ [SNIPPETS_STORAGE_KEY]: snippets });
+      await this.saveAllRawSnippets(all);
     }
   }
 
+  /**
+   * Soft-deletes a snippet by moving it to Trash (sets deletedAt).
+   */
   async deleteSnippet(id: string): Promise<void> {
-    const snippets = await this.getSnippets();
-    const filtered = snippets.filter((s) => s.id !== id);
-    const area = safeChromeStorageLocal();
-    if (area) await area.set({ [SNIPPETS_STORAGE_KEY]: filtered });
+    const all = await this.getAllRawSnippets();
+    const snippet = all.find((s) => s.id === id);
+    if (!snippet) return;
+    snippet.deletedAt = Date.now();
+    snippet.updatedAt = Date.now();
+    await this.saveAllRawSnippets(all);
+  }
+
+  async restoreSnippet(id: string): Promise<StoredSnippet | null> {
+    const all = await this.getAllRawSnippets();
+    const snippet = all.find((s) => s.id === id && typeof s.deletedAt === 'number');
+    if (!snippet) return null;
+
+    const activeShortcuts = new Set(
+      all
+        .filter((s) => s.id !== id && typeof s.deletedAt !== 'number')
+        .map((s) => s.shortcut.toLowerCase())
+    );
+
+    if (activeShortcuts.has(snippet.shortcut.toLowerCase())) {
+      const base = `${snippet.shortcut}_restored`;
+      let candidate = base;
+      let counter = 1;
+      while (activeShortcuts.has(candidate.toLowerCase())) {
+        candidate = `${base}${counter++}`;
+      }
+      snippet.shortcut = candidate;
+    }
+
+    delete snippet.deletedAt;
+    snippet.updatedAt = Date.now();
+    await this.saveAllRawSnippets(all);
+    return snippet;
+  }
+
+  async permanentlyDeleteSnippet(id: string): Promise<void> {
+    const all = await this.getAllRawSnippets();
+    const filtered = all.filter((s) => s.id !== id);
+    await this.saveAllRawSnippets(filtered);
+  }
+
+  async emptyTrash(): Promise<number> {
+    const all = await this.getAllRawSnippets();
+    const active = all.filter((s) => typeof s.deletedAt !== 'number');
+    const removed = all.length - active.length;
+    await this.saveAllRawSnippets(active);
+    return removed;
+  }
+
+  async bulkUpdateSnippets(ids: string[], updates: BulkSnippetUpdates): Promise<number> {
+    const idSet = new Set(ids || []);
+    if (idSet.size === 0) return 0;
+    const all = await this.getAllRawSnippets();
+    const now = Date.now();
+    let updatedCount = 0;
+
+    for (const s of all) {
+      if (!idSet.has(s.id) || typeof s.deletedAt === 'number') continue;
+      if (typeof updates.folder === 'string') {
+        s.folder = updates.folder || 'default';
+      }
+      if (typeof updates.favorite === 'boolean') {
+        s.favorite = updates.favorite;
+      }
+      if (Array.isArray(updates.addTags) && updates.addTags.length > 0) {
+        const existing = new Set(s.tags || []);
+        for (const t of updates.addTags) {
+          const clean = String(t).trim();
+          if (clean) existing.add(clean);
+        }
+        s.tags = Array.from(existing);
+      }
+      if (Array.isArray(updates.removeTags) && updates.removeTags.length > 0) {
+        const toRemove = new Set(updates.removeTags.map((t) => t.trim().toLowerCase()));
+        s.tags = (s.tags || []).filter((t) => !toRemove.has(t.toLowerCase()));
+      }
+      s.updatedAt = now;
+      updatedCount++;
+    }
+
+    if (updatedCount > 0) {
+      await this.saveAllRawSnippets(all);
+    }
+    return updatedCount;
+  }
+
+  async bulkTrashSnippets(ids: string[]): Promise<number> {
+    const idSet = new Set(ids || []);
+    if (idSet.size === 0) return 0;
+    const all = await this.getAllRawSnippets();
+    const now = Date.now();
+    let count = 0;
+    for (const s of all) {
+      if (idSet.has(s.id) && typeof s.deletedAt !== 'number') {
+        s.deletedAt = now;
+        s.updatedAt = now;
+        count++;
+      }
+    }
+    if (count > 0) {
+      await this.saveAllRawSnippets(all);
+    }
+    return count;
+  }
+
+  async bulkRestoreSnippets(ids: string[]): Promise<number> {
+    const idSet = new Set(ids || []);
+    if (idSet.size === 0) return 0;
+    let count = 0;
+    for (const id of idSet) {
+      const restored = await this.restoreSnippet(id);
+      if (restored) count++;
+    }
+    return count;
   }
 }

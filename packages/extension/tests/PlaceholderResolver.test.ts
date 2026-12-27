@@ -1,4 +1,8 @@
-import { PlaceholderResolver } from '../src/modules/placeholders/PlaceholderResolver';
+import {
+  hasClipboardPlaceholder,
+  isValidPlaceholderToken,
+  PlaceholderResolver,
+} from '../src/modules/placeholders/PlaceholderResolver';
 
 describe('PlaceholderResolver', () => {
   const fixedNow = new Date(2026, 11, 20, 14, 5, 9); // 2026-12-20 14:05:09 local
@@ -70,5 +74,34 @@ describe('PlaceholderResolver', () => {
       config: { modules: { textExpansion: { triggerMode: 'tab' } } },
     });
     expect(res.text).toBe('Mode=tab');
+  });
+
+  test('resolves clipboard, selection, and form values with logic and cursor', () => {
+    const resolver = new PlaceholderResolver();
+    const template =
+      'Hi {{uppercase:{{form:name|default=Guest}}}},\n' +
+      'Clipboard: {{clipboard}}\n' +
+      'Selected: {{selection}}\n' +
+      '{{if: {{form:qty|default=1}} > 1}}Bulk ({{calc: {{form:qty|default=1}} * 10}}){{else}}Single{{endif}}\n' +
+      '{{cursor}}Thanks!';
+
+    const res = resolver.resolve(template, {
+      clipboard: 'REF-42',
+      selection: 'account',
+      formValues: { name: 'ali', qty: '3' },
+    });
+
+    expect(res.text).toBe('Hi ALI,\nClipboard: REF-42\nSelected: account\nBulk (30)\nThanks!');
+    expect(res.cursorIndex).toBe(
+      'Hi ALI,\nClipboard: REF-42\nSelected: account\nBulk (30)\n'.length
+    );
+    expect(hasClipboardPlaceholder(template)).toBe(true);
+    expect(hasClipboardPlaceholder('plain text')).toBe(false);
+    expect(isValidPlaceholderToken('clipboard')).toBe(true);
+    expect(isValidPlaceholderToken('selection')).toBe(true);
+    expect(isValidPlaceholderToken('form:tier|type=select|options=Free,Pro')).toBe(true);
+    expect(isValidPlaceholderToken('if: qty > 1')).toBe(true);
+    expect(isValidPlaceholderToken('calc: 2 + 2')).toBe(true);
+    expect(isValidPlaceholderToken('unknownToken')).toBe(false);
   });
 });

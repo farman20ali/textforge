@@ -1,9 +1,8 @@
-import { PlaceholderResolver } from '../placeholders/PlaceholderResolver';
+import { PlaceholderContext, PlaceholderResolver } from '../placeholders/PlaceholderResolver';
 import {
-  deleteCharsBeforeCaret,
   getTextBeforeCaret,
-  insertMultilineTextAtRange,
 } from './contentEditableHelper';
+import { detectSiteAdapter, insertTextInContentEditableWithAdapter } from './SiteAdapters';
 
 export type TriggerMode = 'space' | 'tab' | 'enter' | 'ctrlSpace' | 'immediate';
 
@@ -14,6 +13,13 @@ export interface RawSnippet {
   usageCount?: number;
   createdAt?: number;
   updatedAt?: number;
+}
+
+export interface PendingSnippetMatch {
+  snippet: RawSnippet;
+  typedShortcut: string;
+  cursorPos?: number;
+  caretRange?: Range;
 }
 
 interface LastPlainExpansion {
@@ -136,6 +142,100 @@ export class TextExpansionEngine {
     return parts.length ? parts[parts.length - 1] : '';
   }
 
+  peekKeyMatch(
+    event: KeyboardEvent,
+    target: HTMLInputElement | HTMLTextAreaElement | HTMLElement
+  ): PendingSnippetMatch | null {
+    if (!this.enabled || !this.domainAllowed) return null;
+    if (event.isComposing || event.keyCode === 229) return null;
+    if (!this.matchesTriggerKey(event)) return null;
+    return this.findMatchOnTarget(target);
+  }
+
+  peekInputMatch(
+    event: Event,
+    target: HTMLInputElement | HTMLTextAreaElement | HTMLElement
+  ): PendingSnippetMatch | null {
+    if (!this.enabled || !this.domainAllowed) return null;
+    if (this.triggerMode !== 'immediate') return null;
+    if ((event as InputEvent).isComposing) return null;
+    return this.findMatchOnTarget(target);
+  }
+
+  private findMatchOnTarget(
+    target: HTMLInputElement | HTMLTextAreaElement | HTMLElement
+  ): PendingSnippetMatch | null {
+    if (!target) return null;
+
+    if ((target as HTMLElement).isContentEditable && typeof (target as any).value !== 'string') {
+      const selection = document.getSelection();
+      if (!selection || selection.rangeCount === 0) return null;
+      const range = selection.getRangeAt(0);
+      let textBeforeCursor = '';
+      try {
+        textBeforeCursor = getTextBeforeCaret(target as HTMLElement, range);
+      } catch {
+        return null;
+      }
+      const lastWord = this.extractTrailingWord(textBeforeCursor);
+      const match = this.findMatch(lastWord);
+      if (!match) return null;
+      return { snippet: match, typedShortcut: lastWord, caretRange: range.cloneRange() };
+    }
+
+    if (typeof (target as any).value !== 'string') return null;
+
+    const inputEl = target as HTMLInputElement | HTMLTextAreaElement;
+    const cursorPos =
+      typeof inputEl.selectionStart === 'number' && inputEl.selectionStart != null
+        ? inputEl.selectionStart
+        : inputEl.value.length;
+    const safePos = Math.min(Math.max(0, cursorPos), inputEl.value.length);
+
+    let textBeforeCursor = '';
+    try {
+      textBeforeCursor = inputEl.value.substring(0, safePos);
+    } catch {
+      return null;
+    }
+
+    const lastWord = this.extractTrailingWord(textBeforeCursor);
+    const match = this.findMatch(lastWord);
+    if (!match) return null;
+    return { snippet: match, typedShortcut: lastWord, cursorPos: safePos };
+  }
+
+  expandMatch(
+    target: HTMLInputElement | HTMLTextAreaElement | HTMLElement,
+    pending: PendingSnippetMatch,
+    extraContext: Partial<PlaceholderContext> = {}
+  ): boolean {
+    if (!target || !pending) return false;
+    if ((target as HTMLElement).isContentEditable && typeof (target as any).value !== 'string') {
+      const selection = document.getSelection();
+      const range =
+        pending.caretRange ||
+        (selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null);
+      if (!range) return false;
+      this.expandContentEditable(
+        target as HTMLElement,
+        range,
+        pending.typedShortcut,
+        pending.snippet,
+        extraContext
+      );
+      return true;
+    }
+    if (typeof (target as any).value !== 'string') return false;
+    const inputEl = target as HTMLInputElement | HTMLTextAreaElement;
+    const pos =
+      typeof pending.cursorPos === 'number'
+        ? pending.cursorPos
+        : inputEl.selectionStart ?? inputEl.value.length;
+    this.expandPlainInput(inputEl, pos, pending.typedShortcut, pending.snippet, extraContext);
+    return true;
+  }
+
   processKeyEvent(
     event: KeyboardEvent,
     target: HTMLInputElement | HTMLTextAreaElement | HTMLElement
@@ -197,7 +297,8 @@ export class TextExpansionEngine {
     target: HTMLInputElement | HTMLTextAreaElement,
     cursorPos: number,
     typedShortcut: string,
-    snippet: RawSnippet
+    snippet: RawSnippet,
+    extraContext: Partial<PlaceholderContext> = {}
   ) {
     const previousValue = target.value;
     const safeCursor = Math.min(Math.max(0, cursorPos), target.value.length);
@@ -207,6 +308,7 @@ export class TextExpansionEngine {
     const resolved = this.placeholderResolver.resolve(snippet.content, {
       config: this.config,
       snippets: this.snippets,
+      ...extraContext,
     });
     const finalText =
       this.preserveCase && !this.caseSensitive
@@ -260,22 +362,29 @@ export class TextExpansionEngine {
     root: HTMLElement,
     caretRange: Range,
     typedShortcut: string,
-    snippet: RawSnippet
+    snippet: RawSnippet,
+    extraContext: Partial<PlaceholderContext> = {}
   ) {
     try {
-      const selection = document.getSelection();
-      if (!selection) return;
-      const insertionRange = deleteCharsBeforeCaret(root, caretRange, typedShortcut.length);
       const resolved = this.placeholderResolver.resolve(snippet.content, {
         config: this.config,
         snippets: this.snippets,
+        ...extraContext,
       });
       const finalText =
         this.preserveCase && !this.caseSensitive
           ? applyCasePropagation(typedShortcut, snippet.shortcut, resolved.text)
           : resolved.text;
-      insertMultilineTextAtRange(selection, insertionRange, finalText, resolved.cursorIndex);
-      root.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      const hostname = typeof location !== 'undefined' ? location.hostname : '';
+      const adapter = detectSiteAdapter(hostname, root);
+      insertTextInContentEditableWithAdapter(
+        root,
+        caretRange,
+        typedShortcut.length,
+        finalText,
+        adapter,
+        resolved.cursorIndex
+      );
     } catch {
       // swallow errors to avoid breaking host page
     }

@@ -1,3 +1,6 @@
+import { extractFormFields, resolveInitialFormValue } from './FormSchema';
+import { EvalScope, evaluateTemplateLogic } from './SafeTemplateEvaluator';
+
 export interface PlaceholderResolutionResult {
   text: string;
   cursorIndex?: number; // index within final text where cursor should land
@@ -7,6 +10,9 @@ export interface PlaceholderContext {
   config?: any;
   now?: Date;
   variablesMap?: Record<string, string>; // case-insensitive keys
+  formValues?: Record<string, string>;
+  clipboard?: string;
+  selection?: string;
   page?: {
     title?: string;
     url?: string;
@@ -17,21 +23,37 @@ export interface PlaceholderContext {
 }
 
 const MAX_SNIPPET_DEPTH = 5;
+const MAX_NESTED_PASSES = 6;
+
+export function hasClipboardPlaceholder(content: string): boolean {
+  if (!content || typeof content !== 'string') return false;
+  return /{{\s*clipboard\s*}}/i.test(content);
+}
+
+export function isValidPlaceholderToken(innerRaw: string): boolean {
+  const inner = String(innerRaw || '').trim();
+  if (!inner) return false;
+  if (
+    /^(date|time|datetime|now|uuid|cursor|clipboard|selection|page:title|page:url|else|endif|endrepeat|index|index1)$/i.test(
+      inner
+    )
+  ) {
+    return true;
+  }
+  if (
+    /^(date|time|datetime|uppercase|lowercase|capitalize|random|snippet|form|if|elseif|elif|repeat|calc):/i.test(
+      inner
+    )
+  ) {
+    return true;
+  }
+  if (/^=(?!=)/.test(inner)) return true;
+  if (/^(var:|config:)/i.test(inner)) return true;
+  return false;
+}
 
 /**
- * Resolves placeholders inside snippet content.
- * Supported tokens:
- *  {{date}} / {{date:+7d}} / {{date:-2w:DD/MM/YYYY}} / {{date:YYYY-MM-DD}}
- *  {{time}} / {{time:HH:mm:ss}}
- *  {{datetime}} / {{now}} / {{datetime:YYYY-MM-DD HH:mm}}
- *  {{uuid}}
- *  {{cursor}}
- *  {{page:title}} / {{page:url}}
- *  {{random:opt1,opt2,opt3}}
- *  {{uppercase:text}} / {{lowercase:text}} / {{capitalize:text}}
- *  {{snippet:shortcut}}
- *  {{config:key.path}}
- *  {{var:name|Default Value}}
+ * Resolves placeholders, interactive form values, and safe logic/math inside snippet content.
  */
 export class PlaceholderResolver {
   private varPromptCache = new Map<string, string>();
@@ -59,41 +81,185 @@ export class PlaceholderResolver {
   resolve(raw: string, context: PlaceholderContext = {}): PlaceholderResolutionResult {
     if (!raw || typeof raw !== 'string') return { text: raw };
     const now = context.now || new Date();
-    let cursorIndex: number | undefined;
-    let offset = 0;
 
-    const pattern = /{{\s*([^{}]+?)\s*}}/g;
-    let match: RegExpExecArray | null;
-    let result = raw;
-
-    while ((match = pattern.exec(raw)) !== null) {
-      const full = match[0];
-      const inner = match[1];
-      const startInRaw = match.index;
-      const currentIndexInResult = startInRaw + offset;
-
-      const replacement = this.resolveToken(inner, context, now);
-      if (replacement === null) {
-        result =
-          result.slice(0, currentIndexInResult) + result.slice(currentIndexInResult + full.length);
-        offset -= full.length;
-        if (inner.toLowerCase() === 'cursor' && cursorIndex === undefined) {
-          cursorIndex = currentIndexInResult;
-        }
-      } else {
-        result =
-          result.slice(0, currentIndexInResult) +
-          replacement +
-          result.slice(currentIndexInResult + full.length);
-        offset += replacement.length - full.length;
+    // Build normalized form values map (explicit values override defaults)
+    const formValues: Record<string, string> = {};
+    if (context.formValues) {
+      for (const [k, v] of Object.entries(context.formValues)) {
+        formValues[k.toLowerCase()] = String(v ?? '');
       }
+    }
+    for (const field of extractFormFields(raw)) {
+      if (!Object.prototype.hasOwnProperty.call(formValues, field.key)) {
+        formValues[field.key] = resolveInitialFormValue(field, undefined, now);
+      }
+    }
+
+    // Build evaluation scope for {{if:...}}, {{repeat:...}}, {{calc:...}}, {{=...}}
+    const scope = this.buildEvalScope(context, formValues);
+
+    // Pass 1: Resolve data/value tokens (supports nested {{...}} inside transforms/logic)
+    let text = raw;
+    for (let pass = 0; pass < MAX_NESTED_PASSES; pass++) {
+      let changed = false;
+      const next = text.replace(/{{\s*([^{}]+?)\s*}}/g, (full, inner, offset, source) => {
+        const resolved = this.resolveDataToken(inner, context, formValues, now);
+        if (resolved === undefined) return full;
+        const formatted = this.formatForEnclosingLogicTag(resolved, source, offset);
+        if (formatted !== full) changed = true;
+        return formatted;
+      });
+      text = next;
+      if (!changed) break;
+    }
+
+    // Pass 2: Safe logic & math ({{if:...}}, {{repeat:...}}, {{calc:...}}, {{=...}})
+    text = evaluateTemplateLogic(text, scope);
+
+    // Pass 3: Text transforms ({{uppercase:...}}, {{lowercase:...}}, {{capitalize:...}})
+    for (let pass = 0; pass < MAX_NESTED_PASSES; pass++) {
+      let changed = false;
+      const next = text.replace(/{{\s*([^{}]+?)\s*}}/g, (full, inner) => {
+        const resolved = this.resolveTransformToken(inner);
+        if (resolved === undefined) return full;
+        changed = true;
+        return resolved;
+      });
+      text = next;
+      if (!changed) break;
+    }
+
+    // Pass 4: Extract first {{cursor}} position and strip cursor markers
+    let cursorIndex: number | undefined;
+    const cursorPattern = /{{\s*cursor\s*}}/gi;
+    let offset = 0;
+    let result = text;
+    let match: RegExpExecArray | null;
+    while ((match = cursorPattern.exec(text)) !== null) {
+      const idx = match.index + offset;
+      if (cursorIndex === undefined) {
+        cursorIndex = idx;
+      }
+      result = result.slice(0, idx) + result.slice(idx + match[0].length);
+      offset -= match[0].length;
     }
 
     return { text: result, cursorIndex };
   }
 
-  private resolveToken(token: string, context: PlaceholderContext, now: Date): string | null {
+  private formatForEnclosingLogicTag(resolved: string, source: string, tokenOffset: number): string {
+    const stack: number[] = [];
+    for (let i = 0; i < tokenOffset; i++) {
+      if (source[i] === '{' && source[i + 1] === '{') {
+        stack.push(i);
+        i++;
+      } else if (source[i] === '}' && source[i + 1] === '}') {
+        if (stack.length > 0) stack.pop();
+        i++;
+      }
+    }
+    if (stack.length === 0) return resolved;
+    const openIdx = stack[stack.length - 1];
+    const prefix = source.slice(openIdx + 2, tokenOffset);
+    const trimmedPrefix = prefix.trimStart().toLowerCase();
+    const isLogicTag =
+      trimmedPrefix.startsWith('if:') ||
+      trimmedPrefix.startsWith('elseif:') ||
+      trimmedPrefix.startsWith('elif:') ||
+      trimmedPrefix.startsWith('repeat:') ||
+      trimmedPrefix.startsWith('calc:') ||
+      trimmedPrefix.startsWith('=');
+    if (!isLogicTag) return resolved;
+
+    // Count unescaped quotes before tokenOffset inside the logic header to check if already quoted
+    let inSingle = false;
+    let inDouble = false;
+    for (let i = 0; i < prefix.length; i++) {
+      const ch = prefix[i];
+      if (ch === '\\') {
+        i++;
+        continue;
+      }
+      if (ch === '"' && !inSingle) inDouble = !inDouble;
+      else if (ch === "'" && !inDouble) inSingle = !inSingle;
+    }
+    if (inSingle || inDouble) {
+      return resolved.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/'/g, "\\'");
+    }
+
+    const trimmedVal = resolved.trim();
+    if (/^-?\d+(\.\d+)?$/.test(trimmedVal) || /^(true|false)$/i.test(trimmedVal)) {
+      return trimmedVal.toLowerCase() === 'true' || trimmedVal.toLowerCase() === 'false'
+        ? trimmedVal.toLowerCase()
+        : trimmedVal;
+    }
+    return JSON.stringify(resolved);
+  }
+
+  private buildEvalScope(
+    context: PlaceholderContext,
+    formValues: Record<string, string>
+  ): EvalScope {
+    const scope: EvalScope = {};
+    for (const [k, v] of Object.entries(this.persistentVars)) {
+      scope[k] = v;
+    }
+    if (context.variablesMap) {
+      for (const [k, v] of Object.entries(context.variablesMap)) {
+        scope[k.toLowerCase()] = v;
+      }
+    }
+    for (const [k, v] of Object.entries(formValues)) {
+      scope[k] = v;
+    }
+    scope.clipboard = context.clipboard ?? '';
+    scope.selection = context.selection ?? '';
+    return scope;
+  }
+
+  private resolveTransformToken(token: string): string | undefined {
     const lower = token.toLowerCase();
+    if (lower.startsWith('uppercase:')) {
+      return token.slice('uppercase:'.length).trim().toUpperCase();
+    }
+    if (lower.startsWith('lowercase:')) {
+      return token.slice('lowercase:'.length).trim().toLowerCase();
+    }
+    if (lower.startsWith('capitalize:')) {
+      const val = token.slice('capitalize:'.length).trim();
+      return val ? val.charAt(0).toUpperCase() + val.slice(1).toLowerCase() : '';
+    }
+    return undefined;
+  }
+
+  private resolveDataToken(
+    token: string,
+    context: PlaceholderContext,
+    formValues: Record<string, string>,
+    now: Date
+  ): string | undefined {
+    const lower = token.toLowerCase();
+
+    // Defer logic, math, transform, loop-index, and cursor tokens to later passes
+    if (
+      lower === 'cursor' ||
+      lower === 'else' ||
+      lower === 'endif' ||
+      lower === 'endrepeat' ||
+      lower === 'index' ||
+      lower === 'index1' ||
+      lower.startsWith('if:') ||
+      lower.startsWith('elseif:') ||
+      lower.startsWith('elif:') ||
+      lower.startsWith('repeat:') ||
+      lower.startsWith('calc:') ||
+      /^=(?!=)/.test(lower) ||
+      lower.startsWith('uppercase:') ||
+      lower.startsWith('lowercase:') ||
+      lower.startsWith('capitalize:')
+    ) {
+      return undefined;
+    }
 
     if (lower.startsWith('date:')) {
       const spec = token.slice(token.indexOf(':') + 1).trim();
@@ -120,8 +286,10 @@ export class PlaceholderResolver {
         return globalThis.crypto && 'randomUUID' in globalThis.crypto
           ? (globalThis.crypto as any).randomUUID()
           : 'uuid_' + Math.random().toString(36).slice(2, 12);
-      case 'cursor':
-        return null;
+      case 'clipboard':
+        return context.clipboard ?? '';
+      case 'selection':
+        return context.selection ?? '';
       case 'page:title':
         return context.page?.title ?? (typeof document !== 'undefined' ? document.title : '');
       case 'page:url':
@@ -130,16 +298,14 @@ export class PlaceholderResolver {
         );
     }
 
-    if (lower.startsWith('uppercase:')) {
-      return token.slice('uppercase:'.length).trim().toUpperCase();
+    if (lower.startsWith('form:')) {
+      const rawSpec = token.slice('form:'.length).trim();
+      const fieldName = rawSpec.split('|')[0]?.trim().toLowerCase() || '';
+      return Object.prototype.hasOwnProperty.call(formValues, fieldName)
+        ? formValues[fieldName]
+        : '';
     }
-    if (lower.startsWith('lowercase:')) {
-      return token.slice('lowercase:'.length).trim().toLowerCase();
-    }
-    if (lower.startsWith('capitalize:')) {
-      const val = token.slice('capitalize:'.length).trim();
-      return val ? val.charAt(0).toUpperCase() + val.slice(1).toLowerCase() : '';
-    }
+
     if (lower.startsWith('random:')) {
       const list = token
         .slice('random:'.length)
@@ -167,6 +333,7 @@ export class PlaceholderResolver {
       nextVisited.add(sc);
       return this.resolve(targetContent, {
         ...context,
+        formValues,
         _depth: depth + 1,
         _visitedShortcuts: nextVisited,
       }).text;
@@ -189,11 +356,10 @@ export class PlaceholderResolver {
       return defaultPart ?? '';
     }
 
-    return '{{' + token + '}}';
+    return undefined;
   }
 
   private resolveDateSpec(spec: string, now: Date, mode: 'date' | 'datetime'): string {
-    // Supports "+7d", "-2w", "+1m", "+1y", or "+7d:DD/MM/YYYY"
     const offsetMatch = /^([+-]\d+)([dwmy])(?::(.*))?$/i.exec(spec);
     if (!offsetMatch) {
       return this.formatWith(spec, now, mode);

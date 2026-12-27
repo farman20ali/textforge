@@ -24,22 +24,23 @@ TextForge can win a defensible niche as the text expander people can audit: free
 
 | Phase | Weeks | Outcome |
 | --- | --- | --- |
-| 0. Foundation and trust | 1-3 | Clean repo, minimal permissions, rebuilt store listings in three stores, validated gaps *(Tech & Chrome Web Store published; Edge/Firefox & interviews remaining)* |
-| 1. Reliable core | 4-10 | Imports, forms, logic, site adapters, compatibility matrix *(Engine, Palette, Multi-format Import/Export, Per-site Rules & Undo shipped in v1.0.2; Forms, Logic, Top-10 Matrix & Beta next)* |
+| 0. Foundation and trust | 1-3 | Clean repo, minimal permissions, rebuilt store listings in three stores, validated gaps *(Tech, Chrome Web Store & Firefox Add-ons published; Edge & interviews remaining)* |
+| 1. Reliable core | 4-10 | Imports, forms, logic, site adapters, compatibility matrix *(Phase 1 engineering implemented on master: Forms, Safe Logic & Math, Clipboard/Selection, Fuzzy Search/Bulk/Trash, Top-10 Site Adapters & Matrix; real-site E2E/beta next)* |
 | 2. Differentiators | 11-20 | HTML snippets, privacy ledger, secret vault, free sync, AI, developer pack, packs |
 | 3. Growth and community | 4-30, in parallel | Landing page, docs, launches, reviews, contributors *(GitHub Pages live)* |
 | 4. Revenue | After the gate, about month 8-10 | Paid managed sync, team libraries and managed AI; the local core stays free |
 
 ## Implementation status & next priorities (Dec 21, 2026)
 
-- **Shipped (`v1.0.1`–`v1.0.2`):** Open-source Apache-2.0 repo (`SECURITY.md`, `CONTRIBUTING.md` + DCO, CodeQL, gitleaks, provenance attestations), minimal permissions (`optional_host_permissions`, `activeTab`, `scripting`, `connect-src 'none'`, `style-src 'self'`), unlimited local snippets, GitHub Pages site (`docs/site/`), **Chrome Web Store published** (`ojajgfhbjflihoecfogeheppmndaimmm`), core expansion engine + 1-key `Ctrl+Z` undo + case modes + multi-line `contentEditable` (`A1`), Quick Command Palette (`A3`), core dynamic placeholders (`A4`: date offsets, cursor, page title/URL, random, nested snippets, variables), multi-format import/export (`A7`: JSON, Text Blaze JSON, CSV, Espanso YAML), per-site rules (`A8`/`B1`), sensitive-field guard (`B2`), local stats (`A9`), and 30-day backup reminders (`A10`).
-- **Remaining Phase 0 owner actions:** Submit `v1.0.2` packages to Microsoft Edge Add-ons and Firefox Add-ons (AMO), run the 10-snippet / 10-site teardown, and complete the 10 user interviews to lock the launch persona.
-- **Next engineering milestone (`v1.1.0` — finish Phase 1 core):**
-  1. `{{clipboard}}` and `{{selection}}` runtime placeholders (`A4`).
-  2. Interactive Snippet Forms (`{{form:...}}`) with Shadow-DOM modal and remembered values (`A5`).
-  3. Safe Logic & Math (`if`/`else`, `repeat`, arithmetic) via CSP-safe parser with zero `eval` (`A6`).
-  4. Library bulk edit, trash/restore, and fuzzy search (`A2`).
-  5. Playwright Compatibility Matrix & site adapters for Gmail, Outlook, Slack, LinkedIn, WhatsApp Web, Notion, Jira, and helpdesks (`B3`).
+- **Shipped (`v1.0.1`–`v1.0.2`):** Open-source Apache-2.0 repo (`SECURITY.md`, `CONTRIBUTING.md` + DCO, CodeQL, gitleaks, provenance attestations), minimal permissions (`optional_host_permissions`, `activeTab`, `scripting`, `connect-src 'none'`, `style-src 'self'`), unlimited local snippets, GitHub Pages site (`docs/site/`), **Chrome Web Store published** (`ojajgfhbjflihoecfogeheppmndaimmm`), **Firefox Add-ons published** (`textforge-local-text-expander`), core expansion engine + 1-key `Ctrl+Z` undo + case modes + multi-line `contentEditable` (`A1`), Quick Command Palette (`A3`), core dynamic placeholders (`A4`: date offsets, cursor, page title/URL, random, nested snippets, variables), multi-format import/export (`A7`: JSON, Text Blaze JSON, CSV, Espanso YAML), per-site rules (`A8`/`B1`), sensitive-field guard (`B2`), local stats (`A9`), and 30-day backup reminders (`A10`).
+- **Remaining Phase 0 owner actions:** Submit `v1.0.2` package to Microsoft Edge Add-ons, run the 10-snippet / 10-site teardown, and complete the 10 user interviews to lock the launch persona.
+- **Phase 1 engineering implemented (next release `v1.1.0`):**
+  1. `{{clipboard}}` and `{{selection}}` runtime placeholders (`A4`) + optional `clipboardRead` grant UI in Settings.
+  2. Interactive Snippet Forms (`{{form:...}}`) with Shadow-DOM modal (`FormModal.ts`), remembered values (`FormMemory.ts`), and zero inline styles (`A5`).
+  3. Safe Logic & Math (`if`/`elseif`/`else`, `repeat`, arithmetic, string/math builtins) via CSP-safe recursive-descent parser with zero `eval` (`SafeTemplateEvaluator.ts`, `A6`).
+  4. Library upgrades (`A2`, `A7`): deterministic fuzzy search (`FuzzySearch.ts`), bulk edit, soft-delete Trash/Restore, duplicate detection, and Espanso YAML export.
+  5. Top-10 Site Adapters (`SiteAdapters.ts`), CSP/accessibility static tests, and published [Compatibility Matrix](docs/compatibility/matrix.md) (`B3`, `B14`).
+- **Remaining Phase 1 / Parallel Growth exit gate:** Live browser E2E smoke pass on the 10 target sites, recruit 50 beta users (~20 WAU), and collect ≥10 store reviews averaging ≥4.5★.
 
 **Revenue later.** Open core: the extension is Apache-2.0 and every shipped feature stays free. Revenue comes from hosted services that cost money to run: encrypted cloud sync, team libraries with admin controls, and managed AI credits.
 
